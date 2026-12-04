@@ -87,7 +87,10 @@ $("inlog-formulier").addEventListener("submit", async (e) => {
   knop.disabled = false;
   f.wachtwoord.value = "";
   if (error) {
-    $("inlog-fout").textContent = "Inloggen lukt niet. Controleer je e-mailadres en wachtwoord.";
+    $("inlog-fout").textContent =
+      error.code === "email_provider_disabled" ? "Inloggen met e-mail staat uit in Supabase (Authentication → Sign In / Providers → Email)." :
+      error.code === "over_request_rate_limit" || error.status === 429 ? "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw." :
+      "Inloggen lukt niet. Controleer je e-mailadres en wachtwoord.";
     return;
   }
   toonScherm();
