@@ -1,0 +1,10 @@
+# Alleen lokaal, niet openbaar
+*.pdf
+Look&feel.png
+*.xlsx
+~$*
+
+# Geheimen en systeembestanden
+.env
+.env.*
+.DS_Store

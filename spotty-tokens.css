@@ -1,0 +1,43 @@
+:root {
+  /* Surfaces */
+  --spotty-bg: #f6edda;
+  --spotty-surface: #faf7ef;
+  --spotty-text: #2d2926;
+  --spotty-text-muted: #625d55;
+  --spotty-border: #8a8275;
+  /* Brand and interaction */
+  --spotty-primary: #7b3441;
+  --spotty-primary-hover: #632735;
+  --spotty-on-primary: #faf7ef;
+  --spotty-sky: #abc5d2;
+  --spotty-olive: #7f8a4d;
+  --spotty-focus: #3f607e;
+  /* Status is separate from brand colour */
+  --spotty-success: #41613d;
+  --spotty-success-bg: #edf2e8;
+  --spotty-error: #a12b35;
+  --spotty-error-bg: #fff0ee;
+  --spotty-disabled-bg: #e5dfd3;
+  --spotty-disabled-text: #625d55;
+  /* Typography */
+  --spotty-font: "DM Sans", system-ui, sans-serif;
+  --spotty-text-sm: 0.875rem;
+  --spotty-text-base: 1rem;
+  --spotty-text-lg: 1.25rem;
+  --spotty-heading: 2rem;
+  --spotty-leading: 1.5;
+  /* Layout: 4px base, 8px rhythm */
+  --spotty-space-1: 4px;
+  --spotty-space-2: 8px;
+  --spotty-space-3: 12px;
+  --spotty-space-4: 16px;
+  --spotty-space-6: 24px;
+  --spotty-space-8: 32px;
+  --spotty-space-12: 48px;
+  --spotty-radius-control: 12px;
+  --spotty-radius-card: 16px;
+  --spotty-radius-pill: 999px;
+  --spotty-touch-target: 44px;
+  --spotty-control-height: 48px;
+  --spotty-motion: 160ms;
+}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6edda">
+  <title>Spotty — kindvriendelijke plekken in Amsterdam</title>
+  <!-- App-icoon: de samenstip (Brand & App Guide 0.2, richting 02) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237b3441'/%3E%3Ccircle cx='26' cy='26' r='12' fill='%23faf7ef'/%3E%3Ccircle cx='44' cy='44' r='6.5' fill='%23faf7ef'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <!-- Eén bron voor de interface: design tokens uit de Brand & App Guide 0.2 -->
+  <link rel="stylesheet" href="spotty-tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%;
+      font-family: var(--spotty-font);
+      font-size: var(--spotty-text-base);
+      line-height: var(--spotty-leading);
+      color: var(--spotty-text);
+      background: var(--spotty-bg);
+    }
+    body { display: flex; flex-direction: column; }
+
+    /* Header: woordmark op vanille */
+    header {
+      background: var(--spotty-bg);
+      padding: calc(var(--spotty-space-3) + env(safe-area-inset-top)) var(--spotty-space-4) var(--spotty-space-3);
+      display: flex; align-items: baseline; gap: var(--spotty-space-3); flex-wrap: wrap;
+      border-bottom: 1px solid #e5dfd3;
+    }
+    .woordmerk {
+      margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1;
+      min-width: 96px;
+    }
+    .woordmerk .punt { color: var(--spotty-primary); }
+    header p { margin: 0; font-size: var(--spotty-text-sm); font-weight: 500; color: var(--spotty-text-muted); }
+    @media (min-width: 768px) {
+      header { padding-left: var(--spotty-space-6); padding-right: var(--spotty-space-6); }
+    }
+
+    /* Kaart: rustige kleuren, de plek is de held */
+    #kaart { flex: 1; background: var(--spotty-bg); }
+    #kaart .leaflet-tile-pane { filter: saturate(.55) sepia(.12) brightness(1.02); }
+
+    /* Pins: 34 px zichtbaar, 44 px aanraakvlak */
+    .pin-vlak { width: 44px; height: 46px; position: relative; }
+    .pin {
+      position: absolute; left: 5px; top: 2px;
+      width: 34px; height: 34px; border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: grid; place-items: center;
+      background: var(--spotty-text); color: var(--spotty-surface);
+      border: 2px solid var(--spotty-surface);
+      box-shadow: 0 2px 6px rgba(45, 41, 38, .25);
+      transition: box-shadow var(--spotty-motion) ease-out;
+    }
+    .pin.eigen { background: var(--spotty-primary); }
+    .pin svg { transform: rotate(45deg); width: 18px; height: 18px; }
+    /* Selectie = extra ring */
+    .pin.actief { box-shadow: 0 0 0 3px var(--spotty-surface), 0 0 0 6px var(--spotty-focus); }
+    .leaflet-marker-icon:focus { outline: none; }
+    .leaflet-marker-icon:focus-visible .pin { box-shadow: 0 0 0 3px var(--spotty-surface), 0 0 0 6px var(--spotty-focus); }
+
+    /* Kaartje */
+    .leaflet-popup-content-wrapper {
+      background: var(--spotty-surface); color: var(--spotty-text);
+      border-radius: var(--spotty-radius-card);
+      box-shadow: 0 8px 24px rgba(45, 41, 38, .16);
+    }
+    .leaflet-popup-tip { background: var(--spotty-surface); }
+    .leaflet-popup-content { margin: var(--spotty-space-4); min-width: 232px; font: inherit; line-height: var(--spotty-leading); }
+    .leaflet-container a.leaflet-popup-close-button {
+      width: 44px; height: 44px; font: 400 22px/44px var(--spotty-font); color: var(--spotty-text-muted);
+    }
+    .leaflet-container a.leaflet-popup-close-button:hover { color: var(--spotty-text); }
+
+    .kaartje h2 { margin: 0; padding-right: var(--spotty-space-6); font-size: var(--spotty-text-lg); font-weight: 700; line-height: 1.4; }
+    .kaartje .soort {
+      display: flex; align-items: center; gap: var(--spotty-space-2);
+      color: var(--spotty-text-muted); font-size: var(--spotty-text-sm); font-weight: 500;
+      margin: var(--spotty-space-1) 0 var(--spotty-space-3);
+    }
+    .kaartje .soort svg { width: 18px; height: 18px; flex: none; }
+    .label-tip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--spotty-sky); color: var(--spotty-text);
+      font-size: var(--spotty-text-sm); font-weight: 600;
+      padding: 2px 10px 2px 8px; border-radius: var(--spotty-radius-pill);
+      margin-bottom: var(--spotty-space-2);
+    }
+    .label-tip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--spotty-primary); }
+
+    .info { list-style: none; padding: 0; margin: 0 0 var(--spotty-space-3); display: grid; gap: var(--spotty-space-2); font-size: var(--spotty-text-sm); }
+    .info li { display: grid; grid-template-columns: 20px 1fr; gap: var(--spotty-space-2); align-items: center; }
+    .info svg { width: 20px; height: 20px; }
+    .info .nee { color: var(--spotty-text-muted); }
+
+    .tip {
+      background: var(--spotty-bg); border-radius: var(--spotty-radius-control);
+      padding: var(--spotty-space-3); font-size: var(--spotty-text-sm); margin-bottom: var(--spotty-space-4);
+    }
+    .tip b { display: block; font-weight: 600; }
+
+    .route {
+      display: flex; align-items: center; justify-content: center; gap: var(--spotty-space-2);
+      min-height: var(--spotty-control-height);
+      background: var(--spotty-primary); color: var(--spotty-on-primary) !important;
+      text-decoration: none; border-radius: var(--spotty-radius-control);
+      font-size: var(--spotty-text-base); font-weight: 600;
+      transition: background-color var(--spotty-motion) ease-out;
+    }
+    .route:hover, .route:active { background: var(--spotty-primary-hover); }
+    .route svg { width: 18px; height: 18px; }
+
+    /* Focus: 3 px ring met 3 px tussenruimte */
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--spotty-focus); outline-offset: 3px;
+    }
+
+    /* Zoomknoppen */
+    .leaflet-bar { border: 1px solid var(--spotty-border) !important; border-radius: var(--spotty-radius-control) !important; overflow: hidden; box-shadow: none !important; }
+    .leaflet-bar a, .leaflet-bar a:hover {
+      width: 44px; height: 44px; line-height: 44px;
+      background: var(--spotty-surface); color: var(--spotty-text);
+      font: 500 20px/44px var(--spotty-font);
+      border-bottom-color: #e5dfd3;
+    }
+    .leaflet-bar a:hover { background: var(--spotty-bg); }
+    .leaflet-control-attribution { font-family: var(--spotty-font); font-size: 12px; background: rgba(250, 247, 239, .85) !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></h1>
+    <p>Kindvriendelijke plekken in Amsterdam</p>
+  </header>
+  <main id="kaart" aria-label="Kaart met plekken"></main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="plekken.js"></script>
+  <script>
+    // Lijniconen: 24 px grid, lijn 1,75 px, ronde uiteinden
+    const svg = (pad) =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pad}</svg>`;
+
+    const ICONEN = {
+      "Speeltuin":       svg('<path d="M4 21 7 4h10l3 17"/><path d="M10 4v10M14 4v10M9 14h6"/>'),
+      "Kinderboerderij": svg('<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6"/>'),
+      "Zwembad":         svg('<path d="M2 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 15V6a2 2 0 0 1 4 0M14 15V6a2 2 0 0 1 4 0M8 9h6M8 12h6"/>'),
+      "Restaurant-café": svg('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16M8 3v3M12 3v3"/>'),
+      "Binnenspeeltuin": svg('<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="12" cy="15" r="2.5"/>'),
+      "Overig":          svg('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>')
+    };
+    const INFO = {
+      leeftijd: svg('<circle cx="12" cy="6" r="2.5"/><path d="M8 21v-5l-2-3 3-3h6l3 3-2 3v5"/>'),
+      binnen:   svg('<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/>'),
+      buiten:   svg('<path d="M12 21v-6"/><path d="M12 3 6 13h12z"/>'),
+      terras:   svg('<path d="M3 10h18L12 4z"/><path d="M12 10v11M8 21h8"/>'),
+      water:    svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+      route:    svg('<path d="M7 17 17 7M9 7h8v8"/>')
+    };
+    const icoonVoor = (soort) => ICONEN[soort] || ICONEN["Overig"];
+    const FASES = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
+
+    // Kaart start op Amsterdam West
+    const kaart = L.map("kaart", { zoomControl: false }).setView([52.380, 4.862], 14);
+    L.control.zoom({ position: "bottomright", zoomInTitle: "Inzoomen", zoomOutTitle: "Uitzoomen" }).addTo(kaart);
+    // Kaarttegels van OpenStreetMap. Let op: open deze pagina via een webadres
+    // (lokaal: http://localhost:8000, online: GitHub Pages), niet als los bestand (file://),
+    // anders blokkeert OpenStreetMap de tegels.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(kaart);
+
+    function escape(tekst) {
+      const d = document.createElement("div");
+      d.textContent = tekst ?? "";
+      return d.innerHTML;
+    }
+
+    function routeLink(p) {
+      if (p.mapsLink) return p.mapsLink;
+      return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+    }
+
+    function kaartje(p) {
+      const fases = FASES.filter(([k]) => p.fases[k]).map(([, n]) => n).join(", ") || "Onbekend";
+      const jaNee = (v) => v === true ? "ja" : v === false ? '<span class="nee">nee</span>' : '<span class="nee">onbekend</span>';
+      const plek = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" }[p.binnenBuiten] || escape(p.binnenBuiten);
+      return `
+        <div class="kaartje">
+          ${p.bron === "eigen" ? '<div class="label-tip">Spotty-tip</div>' : ""}
+          <h2>${escape(p.naam)}</h2>
+          <div class="soort">${icoonVoor(p.soort)}<span>${escape(p.soort)}</span></div>
+          <ul class="info">
+            <li>${INFO.leeftijd}<span>${fases}</span></li>
+            <li>${p.binnenBuiten === "binnen" ? INFO.binnen : INFO.buiten}<span>${plek}</span></li>
+            <li>${INFO.terras}<span>Terras: ${jaNee(p.terras)}</span></li>
+            <li>${INFO.water}<span>Iets met water: ${jaNee(p.water)}</span></li>
+          </ul>
+          ${p.tip ? `<div class="tip"><b>Tip</b>${escape(p.tip)}</div>` : ""}
+          <a class="route" href="${escape(routeLink(p))}" target="_blank" rel="noopener">Route ${INFO.route}</a>
+        </div>`;
+    }
+
+    for (const p of window.SPOTTY_PLEKKEN) {
+      const icoon = L.divIcon({
+        className: "",
+        html: `<div class="pin-vlak"><div class="pin ${p.bron === "eigen" ? "eigen" : ""}">${icoonVoor(p.soort)}</div></div>`,
+        iconSize: [44, 46],
+        iconAnchor: [22, 43],
+        popupAnchor: [0, -40]
+      });
+      const marker = L.marker([p.lat, p.lon], { icon: icoon, title: p.naam, alt: p.naam }).addTo(kaart).bindPopup(kaartje(p));
+      // Selectie = extra ring rond de pin
+      marker.on("popupopen", () => marker.getElement()?.querySelector(".pin")?.classList.add("actief"));
+      marker.on("popupclose", () => marker.getElement()?.querySelector(".pin")?.classList.remove("actief"));
+    }
+  </script>
+</body>
+</html>
