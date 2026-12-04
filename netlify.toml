@@ -40,3 +40,45 @@
   to = "/niet-gevonden"
   status = 404
   force = true
+
+# Interne projectbestanden: wel in git, niet op de openbare site
+[[redirects]]
+  from = "/.agents/*"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.claude/*"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/skills-lock.json"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/scripts/*"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/supabase/*"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/PLAN.md"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/STRATEGY.md"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/DATA-REGELS.md"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
