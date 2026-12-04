@@ -13,3 +13,25 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(self), camera=(), microphone=(), payment=()"
     Strict-Transport-Security = "max-age=31536000"
+
+# Vangnet: privébestanden nooit serveren, ook niet na een handmatige upload van de hele map
+[[redirects]]
+  from = "/*.xlsx"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/*.pdf"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/Look&feel.png"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env*"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
