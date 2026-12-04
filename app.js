@@ -143,7 +143,7 @@ function maakMarker(p) {
 
 // ---- Plekken ophalen uit Supabase ----
 // RLS zorgt dat alleen zichtbare plekken in actieve regio's terugkomen.
-const VELDEN = "id,naam,soort,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,tip,bron,maps_link";
+const VELDEN = "id,naam,soort,regio,adres,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,tip,bron,maps_link";
 
 async function laadPlekken() {
   try {
@@ -549,6 +549,77 @@ welkom.addEventListener("cancel", () => { try { localStorage.setItem(WELKOM_GEZI
     if (status?.state === "granted") startLocatie();
   } catch { /* oudere browsers: wacht op de locatieknop */ }
 })();
+
+// ---- Zoeken ----
+// Op naam, adres, soort of stad, binnen de geladen plekken. Hoofdletters en accenten maken niet uit.
+const zoekPaneel = document.getElementById("zoek-paneel");
+const zoekVeld = document.getElementById("zoek-veld");
+const zoekLijst = document.getElementById("zoek-resultaten");
+const zoekStatus = document.getElementById("zoek-status");
+const MAX_RESULTATEN = 20;
+const normaal = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const regioLabel = (id) => [...regioKiezer.options].find((o) => o.value === id)?.textContent || "";
+let gevonden = [];
+
+function zoek() {
+  const woorden = normaal(zoekVeld.value).split(/\s+/).filter(Boolean);
+  if (!woorden.length) {
+    gevonden = [];
+    zoekLijst.replaceChildren();
+    zoekStatus.textContent = "";
+    return;
+  }
+  const huidig = regioKiezer.value;
+  gevonden = allePlekken
+    .filter(({ plek }) => {
+      const tekst = normaal([plek.naam, plek.adres, soortVoor(plek.soort).label, regioLabel(plek.regio)].join(" "));
+      return woorden.every((w) => tekst.includes(w));
+    })
+    .sort((a, b) =>
+      (normaal(b.plek.naam).startsWith(woorden[0]) - normaal(a.plek.naam).startsWith(woorden[0])) ||
+      ((b.plek.regio === huidig) - (a.plek.regio === huidig)) ||
+      a.plek.naam.localeCompare(b.plek.naam, "nl"))
+    .slice(0, MAX_RESULTATEN);
+  zoekLijst.innerHTML = gevonden.map(({ plek }, i) => {
+    const soort = soortVoor(plek.soort);
+    const details = [soort.label, plek.adres, regioLabel(plek.regio)].filter(Boolean).map(escape).join(" · ");
+    return `<li><button type="button" data-resultaat="${i}">
+      <span class="zoek-icoon">${soort.icoon}</span>
+      <span><b>${escape(plek.naam)}</b><small>${details}</small></span>
+    </button></li>`;
+  }).join("");
+  zoekStatus.textContent = !gevonden.length
+    ? "Geen plekken gevonden. Probeer een ander woord, of tip de plek via Filters, Spot toevoegen."
+    : gevonden.length === MAX_RESULTATEN ? `De eerste ${MAX_RESULTATEN} plekken. Typ meer om te verfijnen.`
+    : gevonden.length === 1 ? "1 plek gevonden" : `${gevonden.length} plekken gevonden`;
+}
+
+zoekVeld.addEventListener("input", zoek);
+zoekVeld.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); if (gevonden.length) toonResultaat(gevonden[0]); }
+});
+zoekLijst.addEventListener("click", (e) => {
+  const knop = e.target.closest("[data-resultaat]");
+  if (knop) toonResultaat(gevonden[Number(knop.dataset.resultaat)]);
+});
+
+function toonResultaat(treffer) {
+  if (!treffer) return;
+  const { plek, marker } = treffer;
+  zoekPaneel.close();
+  if (!voldoet(plek)) {
+    wisFilters();
+    melding("De filters zijn gewist, zodat je deze plek ziet.");
+  }
+  if ([...regioKiezer.options].some((o) => o.value === plek.regio)) regioKiezer.value = plek.regio;
+  kaart.setView(marker.getLatLng(), Math.max(kaart.getZoom(), 16));
+  marker.openPopup();
+}
+
+document.getElementById("open-zoek").addEventListener("click", () => {
+  zoekPaneel.showModal();
+  zoekVeld.select();
+});
 
 // Regio's pas laden als alles hierboven klaar is (gebruikt mijnPositie)
 laadRegios();
