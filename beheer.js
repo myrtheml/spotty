@@ -16,7 +16,7 @@ const SOORTEN = {
 };
 const LEEFTIJD = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
 const EXTRA = [["terras", "Terras"], ["water", "Iets met water"]];
-const ETEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"], ["borrel", "Borrelen"]];
+const ETEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"], ["koffie", "Koffie"], ["borrel", "Borrelen"]];
 const JA_NEE = [...LEEFTIJD, ...EXTRA, ...ETEN].map(([k]) => k);
 const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" };
 

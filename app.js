@@ -29,12 +29,13 @@ const INFO = {
   buiten:   svg('<path d="M12 21v-6"/><path d="M12 3 6 13h12z"/>'),
   terras:   svg('<path d="M3 10h18L12 4z"/><path d="M12 10v11M8 21h8"/>'),
   water:    svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+  koffie:   svg('<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c0 1-1 1.5-1 2.5M12.5 3.5c0 1-1 1.5-1 2.5"/>'),
   borrel:   svg('<path d="M8 3h8l-.4 5a3.6 3.6 0 0 1-7.2 0z"/><path d="M12 11.6V20M8.5 20h7"/>'),
   eten:     svg('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 7.5V13H17"/>'),
   route:    svg('<path d="M7 17 17 7M9 7h8v8"/>')
 };
 const FASES = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
-const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"], ["borrel", "Borrel"]];
+const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"], ["koffie", "Koffie"], ["borrel", "Borrel"]];
 const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" };
 
 // ---- Kaart ----
@@ -144,7 +145,7 @@ function maakMarker(p) {
 
 // ---- Plekken ophalen uit Supabase ----
 // RLS zorgt dat alleen zichtbare plekken in actieve regio's terugkomen.
-const VELDEN = "id,naam,soort,regio,adres,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,borrel,tip,bron,maps_link";
+const VELDEN = "id,naam,soort,regio,adres,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,koffie,borrel,tip,bron,maps_link";
 
 async function laadPlekken() {
   try {
@@ -229,6 +230,7 @@ const FILTERS = [
     { id: "ontbijt", label: "Ontbijt", test: (p) => p.ontbijt === true },
     { id: "lunch", label: "Lunch", test: (p) => p.lunch === true },
     { id: "diner", label: "Diner", test: (p) => p.diner === true },
+    { id: "koffie", label: "Koffie", icoon: INFO.koffie, test: (p) => p.koffie === true },
     { id: "borrel", label: "Borrelen", icoon: INFO.borrel, test: (p) => p.borrel === true }
   ]}
 ];
@@ -387,8 +389,8 @@ const jaNeeKeuze = (naam) => { const v = keuze(naam); return v === null ? null :
 function tipGegevens() {
   const f = tipForm.elements;
   const eten = f.geen_eten.checked
-    ? { ontbijt: false, lunch: false, diner: false, borrel: false }
-    : groepWaarden(["ontbijt", "lunch", "diner", "borrel"]);
+    ? { ontbijt: false, lunch: false, diner: false, koffie: false, borrel: false }
+    : groepWaarden(["ontbijt", "lunch", "diner", "koffie", "borrel"]);
   return {
     naam: f.naam.value.trim(),
     soort: keuze("soort"),

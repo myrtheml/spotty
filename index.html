@@ -257,15 +257,29 @@
     }
     .knop-zoek:hover { background: var(--spotty-sky-hover); }
     .knop-zoek svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
-    /* Mobiel: regel 1 logo + Spot toevoegen, regel 2 regiokiezer + zoeken. Breed: alles op één regel. */
-    .regio-regel { order: 3; flex: 1 1 220px; }
-    @media (min-width: 768px) { .regio-regel { order: 1; flex: 0 1 auto; } .knop-spot, .knop-zoek { order: 4; } }
-    @media (max-width: 374px) {
-      header { column-gap: var(--spotty-space-2); }
-      .woordmerk { font-size: 1.5rem; min-width: 0; }
-      .logo-pin { height: 28px; }
-      .knop-spot { padding: 0 var(--spotty-space-3) 0 var(--spotty-space-2); }
-      .regio-regel { flex-basis: 180px; }
+    /* Smal scherm: één lage regel met logo, regio, plusje en zoeken. Breed (768px+): volledige teksten. */
+    .regio-regel { order: 1; flex: 0 1 auto; }
+    .knop-spot, .knop-zoek { order: 4; }
+    .knop-spot { margin-left: auto; }
+    @media (max-width: 767px) {
+      header { flex-wrap: nowrap; column-gap: var(--spotty-space-2); padding-top: calc(var(--spotty-space-2) + env(safe-area-inset-top)); padding-bottom: var(--spotty-space-2); }
+      .logo { flex: none; }
+      .regio-regel { flex: 0 1 auto; min-width: 0; }
+      .regio-regel label, .knop-spot .spot-label {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+      }
+      .regio-kies { min-width: 0; max-width: 100%; }
+      .regio-kies select { min-width: 0; max-width: 100%; margin-left: 0; text-overflow: ellipsis; }
+      .knop-spot { width: var(--spotty-touch-target); height: var(--spotty-touch-target); padding: 0; justify-content: center; flex: none; }
+      .knop-spot svg { width: 22px; height: 22px; }
+      .knop-zoek { flex: none; }
+    }
+    @media (max-width: 380px) {
+      header { column-gap: var(--spotty-space-1); }
+      .woordmerk { font-size: 1.4rem; min-width: 0; }
+      .logo { gap: var(--spotty-space-1); }
+      .logo-pin { height: 26px; }
     }
     dialog.paneel.paneel-boven {
       margin: 0 auto auto; border-radius: 0 0 20px 20px; max-height: 80vh;
@@ -379,7 +393,7 @@
       <span class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></span>
     </h1>
     <button type="button" class="knop-spot" id="open-tip" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Spot toevoegen
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="spot-label">Spot toevoegen</span>
     </button>
     <button type="button" class="knop-zoek" id="open-zoek" aria-haspopup="dialog" aria-label="Zoek een plek">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
@@ -529,12 +543,13 @@
       </section>
 
       <section class="stap" data-stap="6" hidden>
-        <h3>Kun je er eten of borrelen?</h3>
+        <h3>Kun je er eten, koffie drinken of borrelen?</h3>
         <p class="uitleg">Kies alles wat kan. Weet je het niet? Sla deze stap over.</p>
         <div class="chips">
           <label class="chip"><input type="checkbox" name="ontbijt">Ontbijt</label>
           <label class="chip"><input type="checkbox" name="lunch">Lunch</label>
           <label class="chip"><input type="checkbox" name="diner">Diner</label>
+          <label class="chip"><input type="checkbox" name="koffie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c0 1-1 1.5-1 2.5M12.5 3.5c0 1-1 1.5-1 2.5"/></svg>Koffie</label>
           <label class="chip"><input type="checkbox" name="borrel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-.4 5a3.6 3.6 0 0 1-7.2 0z"/><path d="M12 11.6V20M8.5 20h7"/></svg>Borrelen</label>
           <label class="chip"><input type="checkbox" name="geen_eten">Geen van deze</label>
         </div>
