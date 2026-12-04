@@ -235,16 +235,35 @@
     .paneel-voet .knop-primair { flex: 1; }
 
     /* Zoekknop in de kop en zoekpaneel van boven */
+    /* "Spot toevoegen" in de kop: rustige knop, de filterknop blijft de primaire actie */
+    .knop-spot {
+      order: 2; margin-left: auto; min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-4) 0 var(--spotty-space-3);
+      display: inline-flex; align-items: center; gap: var(--spotty-space-1);
+      border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-surface); color: var(--spotty-text);
+      font: 600 var(--spotty-text-sm) var(--spotty-font); white-space: nowrap; cursor: pointer;
+      transition: background var(--spotty-motion) ease-out;
+    }
+    .knop-spot:hover { background: var(--spotty-bg); }
+    .knop-spot svg { width: 18px; height: 18px; fill: none; stroke: var(--spotty-primary); stroke-width: 2; stroke-linecap: round; }
     .knop-zoek {
-      order: 2; margin-left: auto; width: var(--spotty-touch-target); height: var(--spotty-touch-target);
+      order: 4; width: var(--spotty-touch-target); height: var(--spotty-touch-target);
       display: grid; place-items: center; border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
       background: var(--spotty-surface); color: var(--spotty-text); cursor: pointer;
       transition: background var(--spotty-motion) ease-out;
     }
     .knop-zoek:hover { background: var(--spotty-bg); }
     .knop-zoek svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
-    .regio-regel { order: 3; flex-basis: 100%; }
-    @media (min-width: 768px) { .regio-regel { order: 1; flex-basis: auto; } .knop-zoek { order: 4; } }
+    /* Mobiel: regel 1 logo + Spot toevoegen, regel 2 regiokiezer + zoeken. Breed: alles op één regel. */
+    .regio-regel { order: 3; flex: 1 1 220px; }
+    @media (min-width: 768px) { .regio-regel { order: 1; flex: 0 1 auto; } .knop-spot, .knop-zoek { order: 4; } }
+    @media (max-width: 374px) {
+      header { column-gap: var(--spotty-space-2); }
+      .woordmerk { font-size: 1.5rem; min-width: 0; }
+      .logo-pin { height: 28px; }
+      .knop-spot { padding: 0 var(--spotty-space-3) 0 var(--spotty-space-2); }
+      .regio-regel { flex-basis: 180px; }
+    }
     dialog.paneel.paneel-boven {
       margin: 0 auto auto; border-radius: 0 0 20px 20px; max-height: 80vh;
       padding-top: env(safe-area-inset-top); box-shadow: 0 8px 32px rgba(45, 41, 38, .2);
@@ -292,13 +311,6 @@
     .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .chip:has(input:focus-visible) { outline: 3px solid var(--spotty-focus); outline-offset: 3px; }
 
-    .spot-toevoegen {
-      margin-top: var(--spotty-space-2); padding: var(--spotty-space-4);
-      background: var(--spotty-bg); border-radius: var(--spotty-radius-card);
-      display: flex; align-items: center; justify-content: space-between; gap: var(--spotty-space-3); flex-wrap: wrap;
-    }
-    .spot-toevoegen p { margin: 0; font-size: var(--spotty-text-sm); }
-    .spot-toevoegen b { display: block; font-size: var(--spotty-text-base); }
 
     /* Stappenplan "Spot toevoegen" */
     .voortgang { font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); margin: 0 0 var(--spotty-space-1); }
@@ -363,6 +375,9 @@
       <img class="logo-pin" src="spotty-de-spot.svg" alt="" width="29" height="32">
       <span class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></span>
     </h1>
+    <button type="button" class="knop-spot" id="open-tip" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Spot toevoegen
+    </button>
     <button type="button" class="knop-zoek" id="open-zoek" aria-haspopup="dialog" aria-label="Zoek een plek">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
     </button>

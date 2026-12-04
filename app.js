@@ -244,11 +244,7 @@ function bouwFilterPaneel() {
       <div class="chips">
         ${g.opties.map((o) => `<button type="button" class="chip" data-filter="${o.id}" aria-pressed="false">${o.icoon || ""}${escape(o.label)}</button>`).join("")}
       </div>
-    </fieldset>`).join("") + `
-    <div class="spot-toevoegen">
-      <p><b>Mis je een plek?</b>Tip hem aan andere ouders.</p>
-      <button type="button" class="knop knop-rustig" id="open-tip">Spot toevoegen</button>
-    </div>`;
+    </fieldset>`).join("");
   filterGroepen.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-filter]");
     if (!chip) return;
@@ -256,10 +252,6 @@ function bouwFilterPaneel() {
     aan.has(id) ? aan.delete(id) : aan.add(id);
     chip.setAttribute("aria-pressed", String(aan.has(id)));
     pasFiltersToe();
-  });
-  document.getElementById("open-tip").addEventListener("click", () => {
-    filterPaneel.close();
-    openTip();
   });
 }
 
@@ -346,6 +338,9 @@ function toonTipStap(i) {
   tipFout.textContent = "";
   tipStappen[i].querySelector("input, textarea")?.focus({ preventScroll: true });
 }
+
+// "Spot toevoegen" staat in de kop
+document.getElementById("open-tip").addEventListener("click", () => openTip());
 
 function openTip() {
   tipForm.reset();
@@ -589,7 +584,7 @@ function zoek() {
     </button></li>`;
   }).join("");
   zoekStatus.textContent = !gevonden.length
-    ? "Geen plekken gevonden. Probeer een ander woord, of tip de plek via Filters, Spot toevoegen."
+    ? "Geen plekken gevonden. Probeer een ander woord, of tip de plek via Spot toevoegen bovenaan."
     : gevonden.length === MAX_RESULTATEN ? `De eerste ${MAX_RESULTATEN} plekken. Typ meer om te verfijnen.`
     : gevonden.length === 1 ? "1 plek gevonden" : `${gevonden.length} plekken gevonden`;
 }
