@@ -225,7 +225,13 @@ let positie = null;
 function zetPositie(latlng, verschuif = false) {
   positie = { lat: Number(latlng.lat.toFixed(7)), lon: Number(latlng.lng.toFixed(7)) };
   if (!pin) {
-    pin = L.marker(latlng, { draggable: true, keyboard: true, title: "Plek (sleep om te verplaatsen)" }).addTo(miniKaart);
+    // Eigen pin (spot-pin uit het logo); het standaardplaatje van Leaflet staat op een andere server en valt buiten de CSP
+    const icoon = L.divIcon({
+      className: "",
+      html: '<img src="spotty-de-spot.svg" alt="" width="32" height="35" style="display:block;filter:drop-shadow(0 2px 3px rgba(45,41,38,.35))">',
+      iconSize: [32, 35], iconAnchor: [16, 34]
+    });
+    pin = L.marker(latlng, { icon: icoon, draggable: true, keyboard: true, title: "Plek (sleep om te verplaatsen)" }).addTo(miniKaart);
     pin.on("dragend", () => zetPositie(pin.getLatLng()));
   } else {
     pin.setLatLng(latlng);
@@ -261,6 +267,7 @@ function openVenster({ plek, tip }) {
   $("positie-tekst").textContent = "Tik op de kaart om de plek te kiezen, of zoek een adres.";
 
   venster.showModal();
+  venster.scrollTop = 0; // altijd bovenaan beginnen, bij de naam
   if (!miniKaart) {
     miniKaart = L.map("mini-kaart");
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -275,6 +282,7 @@ function openVenster({ plek, tip }) {
     miniKaart.invalidateSize();
     if (plek) zetPositie(L.latLng(plek.lat, plek.lon), true);
     else if (tip?.adres) zoekAdres();
+    venster.scrollTop = 0;
   }, 50);
 }
 
