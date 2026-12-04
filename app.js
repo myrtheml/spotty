@@ -188,7 +188,7 @@ function bouwFilterPaneel() {
     </fieldset>`).join("") + `
     <div class="spot-toevoegen">
       <p><b>Mis je een plek?</b>Tip hem aan andere ouders.</p>
-      <button type="button" class="knop knop-primair" id="open-tip">Spot toevoegen</button>
+      <button type="button" class="knop knop-rustig" id="open-tip">Spot toevoegen</button>
     </div>`;
   filterGroepen.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-filter]");
@@ -227,19 +227,23 @@ function pasFiltersToe() {
 }
 
 document.getElementById("open-filters").addEventListener("click", () => filterPaneel.showModal());
-document.getElementById("wis-filters").addEventListener("click", () => {
+document.getElementById("wis-filters").addEventListener("click", () => wisFilters());
+toonKnop.addEventListener("click", () => filterPaneel.close());
+const leegEl = document.getElementById("leeg");
+function wisFilters() {
   aan.clear();
   filterGroepen.querySelectorAll("[data-filter]").forEach((c) => c.setAttribute("aria-pressed", "false"));
   pasFiltersToe();
-});
-toonKnop.addEventListener("click", () => filterPaneel.close());
+}
 filterPaneel.addEventListener("close", () => {
-  if (allePlekken.length && pasFiltersToe() === 0) melding("Geen plekken gevonden, probeer minder filters.", 6000);
+  leegEl.hidden = !(allePlekken.length && pasFiltersToe() === 0);
 });
+filterPaneel.addEventListener("toggle", () => { if (filterPaneel.open) leegEl.hidden = true; });
+document.getElementById("leeg-wis").addEventListener("click", () => { wisFilters(); leegEl.hidden = true; });
 
 // Sluitknoppen en tikken op de achtergrond sluiten een paneel
 for (const paneel of document.querySelectorAll("dialog.paneel")) {
-  paneel.querySelector("[data-sluit]").addEventListener("click", () => paneel.close());
+  paneel.querySelector("[data-sluit]")?.addEventListener("click", () => paneel.close());
   paneel.addEventListener("click", (e) => { if (e.target === paneel) paneel.close(); });
 }
 
@@ -380,6 +384,7 @@ tipVerder.addEventListener("click", () => {
 });
 tipTerug.addEventListener("click", () => { if (tipStap > 0) toonTipStap(tipStap - 1); });
 tipForm.addEventListener("submit", (e) => { e.preventDefault(); tipVerder.click(); });
+tipForm.querySelector("[data-sluit-tip]").addEventListener("click", () => tipPaneel.close());
 
 bouwFilterPaneel();
 laadPlekken();
@@ -419,7 +424,7 @@ function opPositie(pos) {
   locatieKnop.knop.classList.remove("zoekt");
   if (!mijnStip) {
     mijnCirkel = L.circle(mijnPositie, {
-      radius: accuracy, stroke: false, fillColor: "#2f6fd6", fillOpacity: .12, interactive: false
+      radius: accuracy, stroke: false, fillColor: "#3f607e", fillOpacity: .12, interactive: false
     }).addTo(kaart);
     mijnStip = L.marker(mijnPositie, {
       icon: L.divIcon({ className: "", html: '<div class="mijn-stip"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
@@ -459,4 +464,25 @@ function startLocatie() {
   });
 }
 
-startLocatie();
+// ---- Welkom en locatie ----
+// Brand guide: leg eerst uit waarom locatie helpt, vraag daarna pas toestemming.
+const welkom = document.getElementById("welkom");
+const WELKOM_GEZIEN = "spotty-welkom-gezien";
+function welkomKlaar() {
+  try { localStorage.setItem(WELKOM_GEZIEN, "1"); } catch { /* privé-modus: dan zie je het welkom opnieuw */ }
+  welkom.close();
+}
+document.getElementById("welkom-locatie").addEventListener("click", () => { welkomKlaar(); startLocatie(); });
+document.getElementById("welkom-rondkijken").addEventListener("click", welkomKlaar);
+welkom.addEventListener("cancel", () => { try { localStorage.setItem(WELKOM_GEZIEN, "1"); } catch {} });
+
+(async function start() {
+  let gezien = false;
+  try { gezien = localStorage.getItem(WELKOM_GEZIEN) === "1"; } catch {}
+  if (!gezien) { welkom.showModal(); return; }
+  // Al eerder toestemming gegeven? Dan direct naar je locatie.
+  try {
+    const status = await navigator.permissions?.query({ name: "geolocation" });
+    if (status?.state === "granted") startLocatie();
+  } catch { /* oudere browsers: wacht op de locatieknop */ }
+})();

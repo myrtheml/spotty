@@ -108,7 +108,7 @@
       padding: var(--spotty-space-3); font-size: var(--spotty-text-sm); margin-bottom: var(--spotty-space-4);
     }
     .tip b { display: block; font-weight: 600; }
-    .kaartje .bron { margin: 0 0 var(--spotty-space-3); font-size: 12px; color: var(--spotty-text-muted); }
+    .kaartje .bron { margin: 0 0 var(--spotty-space-3); font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); }
 
     .route {
       display: flex; align-items: center; justify-content: center; gap: var(--spotty-space-2);
@@ -138,7 +138,7 @@
     /* Mijn locatie: blauwe stip (vaste kaartconventie) */
     .mijn-stip {
       width: 18px; height: 18px; border-radius: 50%;
-      background: #2f6fd6; border: 3px solid #fff;
+      background: var(--spotty-focus); border: 3px solid var(--spotty-surface);
       box-shadow: 0 0 0 1px rgba(45, 41, 38, .2), 0 2px 6px rgba(45, 41, 38, .3);
     }
     .knop-locatie {
@@ -151,7 +151,7 @@
     .knop-locatie svg { width: 22px; height: 22px; }
     .knop-locatie.zoekt svg { opacity: .4; }
     .melding {
-      position: absolute; z-index: 1000; left: 50%; bottom: calc(var(--spotty-space-4) + env(safe-area-inset-bottom));
+      position: fixed; z-index: 1000; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom));
       transform: translateX(-50%); max-width: calc(100% - 2 * var(--spotty-space-4) - 60px);
       background: var(--spotty-text); color: var(--spotty-surface);
       font-size: var(--spotty-text-sm); font-weight: 500;
@@ -175,14 +175,20 @@
     .knop-rustig { background: var(--spotty-surface); color: var(--spotty-text); border: 1px solid var(--spotty-border); }
     .knop-rustig:hover { background: var(--spotty-bg); }
     .knop-tekst { background: none; border: 0; color: var(--spotty-text); text-decoration: underline; padding: 0 var(--spotty-space-2); }
-    .knop[disabled] { opacity: .5; cursor: not-allowed; }
+    .knop[disabled] { background: var(--spotty-disabled-bg, #e5dfd3); color: var(--spotty-disabled-text, #625d55); border-color: transparent; cursor: not-allowed; }
 
-    /* Filterknop in de kop */
-    .knop-filters { margin-left: auto; align-self: center; }
+    /* Losse filterknop op de kaart: de primaire actie van dit scherm */
+    .knop-filters {
+      position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%);
+      bottom: calc(var(--spotty-space-6) + env(safe-area-inset-bottom));
+      border-radius: var(--spotty-radius-pill); padding: 0 var(--spotty-space-6);
+      box-shadow: 0 4px 16px rgba(45, 41, 38, .22);
+    }
+    .knop-filters .teller { background: var(--spotty-surface); color: var(--spotty-primary); }
     .teller {
       min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--spotty-radius-pill);
       background: var(--spotty-primary); color: var(--spotty-on-primary);
-      font-size: 13px; font-weight: 700; display: inline-grid; place-items: center;
+      font-size: var(--spotty-text-sm); font-weight: 700; display: inline-grid; place-items: center;
     }
     .teller[hidden] { display: none; }
 
@@ -221,7 +227,7 @@
     .groep legend, .vraag { padding: 0; margin-bottom: var(--spotty-space-2); font-weight: 600; font-size: var(--spotty-text-base); }
     .chips { display: flex; flex-wrap: wrap; gap: var(--spotty-space-2); }
     .chip {
-      display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--spotty-space-3);
+      position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--spotty-touch-target, 44px); padding: 0 var(--spotty-space-4);
       border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
       background: var(--spotty-surface); color: var(--spotty-text);
       font: 500 var(--spotty-text-sm) var(--spotty-font); cursor: pointer;
@@ -230,6 +236,12 @@
     .chip[aria-pressed="true"], .chip:has(input:checked) {
       background: var(--spotty-primary); border-color: var(--spotty-primary); color: var(--spotty-on-primary);
     }
+    /* Selectie = vinkje én kleur (nooit alleen kleur) */
+    .chip[aria-pressed="true"]::before, .chip:has(input:checked)::before {
+      content: ""; width: 12px; height: 7px; margin: -3px 2px 0 0;
+      border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+    }
+    .chip:hover { border-color: var(--spotty-text); }
     .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .chip:has(input:focus-visible) { outline: 3px solid var(--spotty-focus); outline-offset: 3px; }
 
@@ -257,12 +269,41 @@
     }
     .veld textarea { min-height: 110px; resize: vertical; }
     .veld input:focus-visible, .veld textarea:focus-visible { outline: 3px solid var(--spotty-focus); outline-offset: 1px; }
-    .teken-teller { display: block; text-align: right; font-size: 12px; color: var(--spotty-text-muted); }
-    .fout { color: #b3261e; font-size: var(--spotty-text-sm); font-weight: 500; margin: var(--spotty-space-2) 0 0; }
+    .teken-teller { display: block; text-align: right; font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); }
+    .fout { color: var(--spotty-error, #a12b35); background: var(--spotty-error-bg, #fff0ee); font-size: var(--spotty-text-sm); font-weight: 600; margin: var(--spotty-space-3) 0 0; padding: var(--spotty-space-3); border-radius: var(--spotty-radius-control); }
     .fout:empty { display: none; }
     .honing { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     .bedankt { text-align: center; padding: var(--spotty-space-6) var(--spotty-space-2); }
     .bedankt h3 { font-size: var(--spotty-text-lg); margin: 0 0 var(--spotty-space-2); }
+    .succes { color: var(--spotty-success, #41613d); background: var(--spotty-success-bg, #edf2e8); padding: var(--spotty-space-3); border-radius: var(--spotty-radius-control); font-weight: 600; font-size: var(--spotty-text-sm); }
+
+    /* De stip: alleen in onboarding, lege toestanden en bevestigingen (Brand guide p. 2) */
+    .stippen { position: relative; width: 120px; height: 96px; margin: 0 auto var(--spotty-space-4); }
+    .stippen i { position: absolute; border-radius: 50%; }
+    .stippen i:nth-child(1) { width: 64px; height: 64px; right: 8px; top: 0; background: var(--spotty-sky); }
+    .stippen i:nth-child(2) { width: 40px; height: 40px; right: 0; bottom: 0; background: var(--spotty-primary); }
+    .stippen i:nth-child(3) { width: 18px; height: 18px; left: 24px; bottom: 12px; background: var(--spotty-olive); }
+
+    /* Welkom (eerste bezoek) */
+    .welkom { text-align: left; }
+    .welkom h2 { font-size: var(--spotty-heading); line-height: 1.125; font-weight: 750; letter-spacing: -0.5px; margin: 0 0 var(--spotty-space-3); }
+    .welkom h2 .punt { color: var(--spotty-primary); }
+    .welkom p { margin: 0 0 var(--spotty-space-3); color: var(--spotty-text-muted); }
+    .welkom .stippen { margin: 0 0 var(--spotty-space-4) auto; }
+    .knoppen-stapel { display: grid; gap: var(--spotty-space-3); margin-top: var(--spotty-space-6); }
+    .knoppen-stapel .knop { width: 100%; }
+
+    /* Lege toestand op de kaart */
+    .leeg {
+      position: fixed; z-index: 999; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(320px, calc(100% - 2 * var(--spotty-space-4)));
+      background: var(--spotty-surface); border-radius: var(--spotty-radius-card);
+      box-shadow: 0 8px 24px rgba(45, 41, 38, .16); padding: var(--spotty-space-6); text-align: center;
+    }
+    .leeg[hidden] { display: none; }
+    .leeg h2 { margin: 0 0 var(--spotty-space-2); font-size: var(--spotty-text-lg); }
+    .leeg p { margin: 0 0 var(--spotty-space-4); color: var(--spotty-text-muted); font-size: var(--spotty-text-sm); }
+    .leeg .stippen { transform: scale(.75); margin-bottom: 0; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -273,12 +314,34 @@
   <header>
     <h1 class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></h1>
     <p>Kindvriendelijke plekken in Amsterdam</p>
-    <button type="button" class="knop knop-rustig knop-filters" id="open-filters" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-      Filters <span class="teller" id="filter-teller" hidden></span>
-    </button>
   </header>
   <main id="kaart" aria-label="Kaart met plekken"></main>
+  <button type="button" class="knop knop-primair knop-filters" id="open-filters" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    Filters <span class="teller" id="filter-teller" hidden></span>
+  </button>
+
+  <!-- Lege toestand -->
+  <section class="leeg" id="leeg" hidden aria-live="polite">
+    <div class="stippen" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Geen plekken gevonden</h2>
+    <p>Probeer minder filters.</p>
+    <button type="button" class="knop knop-rustig" id="leeg-wis">Wis filters</button>
+  </section>
+
+  <!-- Welkom bij het eerste bezoek: eerst uitleggen, dan pas om locatie vragen -->
+  <dialog class="paneel" id="welkom" aria-labelledby="welkom-titel">
+    <div class="paneel-inhoud welkom">
+      <div class="stippen" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2 id="welkom-titel">Kleine avonturen beginnen om de hoek<span class="punt">.</span></h2>
+      <p>Ontdek kindvriendelijke plekken dichtbij: speeltuinen, kinderboerderijen, zwembaden en caf&eacute;s waar je kind welkom is.</p>
+      <p>Deel je locatie, dan zie je meteen wat er bij jou in de buurt is. Je locatie blijft op je telefoon; we bewaren hem niet.</p>
+      <div class="knoppen-stapel">
+        <button type="button" class="knop knop-primair" id="welkom-locatie">Toon plekken bij mij</button>
+        <button type="button" class="knop knop-rustig" id="welkom-rondkijken">Eerst rondkijken</button>
+      </div>
+    </div>
+  </dialog>
   <div class="melding" id="melding" role="status" hidden></div>
 
   <!-- Filterpaneel -->
@@ -386,8 +449,10 @@
       </section>
 
       <section class="bedankt" id="tip-bedankt" hidden>
-        <h3>Dank je wel!</h3>
-        <p>We bekijken je tip en zetten de plek daarna op de kaart.</p>
+        <div class="stippen" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h3>Dank je wel.</h3>
+        <p class="succes" role="status">Je tip is verstuurd. We bekijken hem en zetten de plek daarna op de kaart.</p>
+        <button type="button" class="knop knop-rustig" data-sluit-tip>Terug naar de kaart</button>
       </section>
 
       <p class="fout" id="tip-fout" role="alert"></p>
