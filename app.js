@@ -163,7 +163,16 @@ async function laadPlekken() {
 // ---- Filters ----
 // Een plek moet aan ÁLLE aangezette filters voldoen (PLAN.md).
 // "Onbekend" telt niet als ja: zo'n plek verdwijnt bij een aangezet filter.
+const soortOptie = (id, label) => ({ id, label, icoon: SOORTEN[id].icoon, test: (p) => p.soort === id });
 const FILTERS = [
+  // Soort plek: meerdere kiezen = al die soorten tonen (of-of). Overige groepen: alles moet kloppen.
+  { groep: "Soort plek", ofOf: true, opties: [
+    soortOptie("speeltuin", "Speeltuin"),
+    soortOptie("restaurant-cafe", "Horeca en café"),
+    soortOptie("kinderboerderij", "Kinderboerderij"),
+    soortOptie("zwembad", "Zwembad"),
+    soortOptie("binnenspeeltuin", "Binnenspeeltuin")
+  ]},
   { groep: "Leeftijd", opties: [
     { id: "baby", label: "Baby", test: (p) => p.baby === true },
     { id: "dreumes", label: "Dreumes", test: (p) => p.dreumes === true },
@@ -184,7 +193,6 @@ const FILTERS = [
     { id: "diner", label: "Diner", test: (p) => p.diner === true }
   ]}
 ];
-const ALLE_OPTIES = FILTERS.flatMap((g) => g.opties);
 const aan = new Set();
 
 const filterPaneel = document.getElementById("filter-paneel");
@@ -219,7 +227,11 @@ function bouwFilterPaneel() {
 }
 
 function voldoet(p) {
-  return ALLE_OPTIES.every((o) => !aan.has(o.id) || o.test(p));
+  return FILTERS.every((g) => {
+    const gekozen = g.opties.filter((o) => aan.has(o.id));
+    if (!gekozen.length) return true;
+    return g.ofOf ? gekozen.some((o) => o.test(p)) : gekozen.every((o) => o.test(p));
+  });
 }
 
 function pasFiltersToe() {
