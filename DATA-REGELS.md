@@ -56,6 +56,7 @@ RLS: bezoekers mogen alleen `select` waar `actief = true`. Er zijn geen insert-,
 | `tip` | tekst | Optioneel, max 500 tekens |
 | `bron` | keuzelijst | `eigen`, `tip-ouder`, `osm` |
 | `maps_link` | tekst | Optioneel; **alleen `https://`-links** naar Google Maps (`maps.app.goo.gl`, `goo.gl/maps`, `google.com/maps`, `maps.google.com`) |
+| `osm_id` | tekst | Alleen bij `bron = osm`: het OpenStreetMap-object (bijv. `way/26219780`). Uniek, zodat een herhaalde import geen dubbele plekken maakt. |
 | `zichtbaar` | ja/nee | Standaard **nee**. Pas na controle door de beheerder op ja. |
 | `aangemaakt_op`, `bijgewerkt_op` | tijdstip | Automatisch |
 
@@ -84,7 +85,9 @@ RLS: bezoekers mogen alleen `select` waar `zichtbaar = true` **én** de regio ac
 
 ## 6. Data van anderen
 
-- **OpenStreetMap:** mag worden opgeslagen en getoond, met bronvermelding "© OpenStreetMap-bijdragers" (ODbL).
+- **OpenStreetMap:** mag worden opgeslagen en getoond, met bronvermelding "© OpenStreetMap-bijdragers" (ODbL), zowel onder de kaart als op het kaartje van een OSM-plek. Plekken met `bron = osm` blijven onder de ODbL vallen, ook als de beheerder ze aanvult.
+  - Import: `scripts/osm_import.py` (zie de uitleg bovenin dat bestand). Een herhaalde import slaat bestaande `osm_id`'s over en overschrijft dus nooit aanpassingen van de beheerder.
+  - Standaardwaarden voor OSM-plekken: alle leeftijdsfases ja, terras onbekend, water ja bij zwembaden en anders onbekend, direct zichtbaar.
 - **Google (Places / Maps):** gegevens uit Google worden **niet** permanent in onze database opgeslagen, behalve wat Google toestaat (zoals de place-ID). Gaan we Google gebruiken voor de standaardlocaties, dan leggen we eerst hier vast hoe.
 - Een Google Maps-*link* per plek mag wel. Die verwijst alleen naar Google en bevat geen gekopieerde data.
 

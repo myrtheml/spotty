@@ -40,7 +40,7 @@ L.control.zoom({ position: "bottomright", zoomInTitle: "Inzoomen", zoomOutTitle:
 // (lokaal: http://localhost:8000, online: Netlify), niet als los bestand (file://).
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  attribution: 'Kaart en plekken &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
 }).addTo(kaart);
 
 // ---- Meldingen ----
@@ -93,6 +93,7 @@ function kaartje(p) {
         <li>${INFO.water}<span>Iets met water: ${jaNee(p.water)}</span></li>
       </ul>
       ${p.tip ? `<div class="tip"><b>Tip</b>${escape(p.tip)}</div>` : ""}
+      ${p.bron === "osm" ? '<p class="bron">Bron: OpenStreetMap-bijdragers</p>' : ""}
       <a class="route" href="${escape(routeLink(p))}" target="_blank" rel="noopener noreferrer">Route ${INFO.route}</a>
     </div>`;
 }
