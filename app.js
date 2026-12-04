@@ -37,7 +37,7 @@ const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner
 const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" };
 
 // ---- Kaart ----
-// Start op het centrum van Amsterdam; met toestemming springt hij naar jouw locatie
+// Start op het centrum van de gekozen regio (standaard Amsterdam); met toestemming springt hij naar jouw locatie
 const kaart = L.map("kaart", { zoomControl: false }).setView([52.3728, 4.8936], 14);
 L.control.zoom({ position: "bottomright", zoomInTitle: "Inzoomen", zoomOutTitle: "Uitzoomen" }).addTo(kaart);
 // Kaarttegels van OpenStreetMap. Open deze pagina via een webadres
@@ -159,6 +159,43 @@ async function laadPlekken() {
     melding("De plekken konden niet worden geladen. Probeer het zo nog eens.", 8000);
   }
 }
+
+// ---- Regio's ----
+// De lijst komt uit de tabel regios (RLS: alleen actieve). Een nieuwe stad = een nieuwe rij, geen nieuwe code.
+const regioKiezer = document.getElementById("regio-kiezer");
+const GEKOZEN_REGIO = "spotty-regio";
+const regioNaam = () => regioKiezer.selectedOptions[0]?.textContent || "Amsterdam";
+function naarRegio(optie) {
+  const lat = Number(optie.dataset.lat), lon = Number(optie.dataset.lon);
+  if (Number.isFinite(lat) && Number.isFinite(lon)) kaart.setView([lat, lon], 14);
+}
+async function laadRegios() {
+  let bewaard = null;
+  try { bewaard = localStorage.getItem(GEKOZEN_REGIO); } catch { /* privé-modus */ }
+  try {
+    const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/regios?select=id,naam,centrum_lat,centrum_lon&order=naam`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+    });
+    if (!antwoord.ok) throw new Error(`HTTP ${antwoord.status}`);
+    const regios = await antwoord.json();
+    if (regios.length) {
+      regioKiezer.replaceChildren(...regios.map((r) => {
+        const optie = new Option(r.naam, r.id);
+        optie.dataset.lat = r.centrum_lat;
+        optie.dataset.lon = r.centrum_lon;
+        return optie;
+      }));
+    }
+  } catch (fout) {
+    console.error("Regio's laden mislukt:", fout);
+  }
+  regioKiezer.value = [...regioKiezer.options].some((o) => o.value === bewaard) ? bewaard : "amsterdam";
+  if (regioKiezer.value === bewaard && !mijnPositie) naarRegio(regioKiezer.selectedOptions[0]);
+}
+regioKiezer.addEventListener("change", () => {
+  try { localStorage.setItem(GEKOZEN_REGIO, regioKiezer.value); } catch { /* privé-modus */ }
+  naarRegio(regioKiezer.selectedOptions[0]);
+});
 
 // ---- Filters ----
 // Een plek moet aan ÁLLE aangezette filters voldoen (PLAN.md).
@@ -471,7 +508,7 @@ function opFout(fout) {
   wachtOpCentreren = false;
   if (mijnPositie && fout.code !== fout.PERMISSION_DENIED) return; // tijdelijke hapering, stip blijft staan
   if (fout.code === fout.PERMISSION_DENIED) {
-    melding("Geen toegang tot je locatie. Je ziet het centrum van Amsterdam.");
+    melding(`Geen toegang tot je locatie. Je ziet het centrum van ${regioNaam()}.`);
   } else {
     melding("Je locatie is niet gevonden. Probeer het zo nog eens.");
   }
@@ -512,3 +549,6 @@ welkom.addEventListener("cancel", () => { try { localStorage.setItem(WELKOM_GEZI
     if (status?.state === "granted") startLocatie();
   } catch { /* oudere browsers: wacht op de locatieknop */ }
 })();
+
+// Regio's pas laden als alles hierboven klaar is (gebruikt mijnPositie)
+laadRegios();

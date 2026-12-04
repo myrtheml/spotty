@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://whbevpxjdjvuorvfqxqu.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#f6edda">
-  <title>Spotty — kindvriendelijke plekken in Amsterdam</title>
+  <title>Spotty — kindvriendelijke plekken om de hoek</title>
   <!-- Logo: de spot-pin -->
   <link rel="icon" type="image/svg+xml" href="spotty-de-spot.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,6 +44,21 @@
     }
     .woordmerk .punt { color: var(--spotty-primary); }
     header p { margin: 0; font-size: var(--spotty-text-sm); font-weight: 500; color: var(--spotty-text-muted); }
+    /* Regiokiezer: "Kindvriendelijke plekken in Amsterdam ⌄" (Figma: locatiekiezer in de kop) */
+    .regio-regel { display: flex; align-items: center; gap: var(--spotty-space-1); flex-wrap: wrap; }
+    .regio-kies { position: relative; display: inline-flex; align-items: center; }
+    .regio-kies select {
+      appearance: none; -webkit-appearance: none; font: inherit; font-weight: 700; color: var(--spotty-primary);
+      background: transparent; border: 0; border-radius: var(--spotty-radius-control);
+      min-height: var(--spotty-touch-target); padding: 0 28px 0 var(--spotty-space-2); margin-left: calc(-1 * var(--spotty-space-1));
+      cursor: pointer; transition: background var(--spotty-motion) ease-out;
+    }
+    .regio-kies select:hover { background: var(--spotty-surface); }
+    .regio-kies select:focus-visible { outline: 3px solid var(--spotty-focus); outline-offset: 3px; }
+    .regio-kies svg {
+      position: absolute; right: 6px; width: 18px; height: 18px; pointer-events: none;
+      fill: none; stroke: var(--spotty-primary); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+    }
     @media (min-width: 768px) {
       header { padding-left: var(--spotty-space-6); padding-right: var(--spotty-space-6); }
     }
@@ -313,7 +328,15 @@
       <img class="logo-pin" src="spotty-de-spot.svg" alt="" width="29" height="32">
       <span class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></span>
     </h1>
-    <p>Kindvriendelijke plekken in Amsterdam</p>
+    <p class="regio-regel">
+      <label for="regio-kiezer">Kindvriendelijke plekken in</label>
+      <span class="regio-kies">
+        <select id="regio-kiezer">
+          <option value="amsterdam" data-lat="52.3728" data-lon="4.8936">Amsterdam</option>
+        </select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </span>
+    </p>
   </header>
   <main id="kaart" aria-label="Kaart met plekken"></main>
   <!-- Kleurfilter voor de kaart: water -> luchtblauw, parken -> zacht olijf, land -> vanille, tekst -> inkt -->

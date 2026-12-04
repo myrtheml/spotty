@@ -1,10 +1,13 @@
 """Zet een OpenStreetMap-export (Overpass JSON) om naar Spotty-plekken.
 
 Gebruik:
-  1. Haal de data op met de query in osm-amsterdam.overpassql, bijvoorbeeld:
+  1. Haal de data op met de query in osm-amsterdam.overpassql. Voor een andere regio:
+     vervang "Amsterdam" in de query door de gemeentenaam (bijv. Utrecht, Houten).
        curl -s --data-urlencode data@scripts/osm-amsterdam.overpassql \
             https://overpass-api.de/api/interpreter -o /tmp/osm/osm.json
-  2. python3 -I scripts/osm_import.py /tmp/osm/osm.json > /tmp/osm/plekken.json
+     Druk? Gebruik dan https://overpass.private.coffee/api/interpreter
+  2. python3 -I scripts/osm_import.py /tmp/osm/osm.json amsterdam > /tmp/osm/plekken.json
+     (tweede argument = regio-id uit de tabel regios; standaard amsterdam)
   3. Laad plekken.json in de tabel plekken (insert ... on conflict (osm_id) do nothing),
      zodat plekken die de beheerder al heeft aangepast niet worden overschreven.
 
@@ -17,6 +20,10 @@ Regels (zie PLAN.md en DATA-REGELS.md):
 import json
 import math
 import sys
+
+# Namen die op een besloten plek wijzen (school, opvang): automatisch overslaan.
+BESLOTEN = ("school", "kinderopvang", "kinderdagverblijf", "kdv", "bso", "opvang", "peuterspeelzaal",
+            "zorg", "hotel", "camping", "voetbalkooi", "pannakooi", "trapveld")
 
 # Handmatig beoordeeld (2026-12-04): geen openbare kinderplek, of dubbel.
 UITSLUITEN = {
@@ -40,6 +47,13 @@ UITSLUITEN = {
     "relation/17403754", # 'Rainproof', geen speeltuin
     "way/1112671321",    # onderdeel van Jeugdland
     "way/1112775735",    # onderdeel van Jeugdland
+    # Utrecht en Houten
+    "node/11379552520",  # Luna interactive floor
+    "way/1500883577",    # 'bouwplaats', geen naam
+    "way/142781517",     # 'klimtoestel', geen naam
+    "way/86501955",      # Speelplaats De Kameleon (schoolplein)
+    "node/5928636887",   # dubbel: Kinderboerderij Eilandstede
+    "node/11964145847",  # zorginstelling, geen kinderboerderij
 }
 
 # Handmatige correcties per object
@@ -56,6 +70,18 @@ CORRECTIES = {
     "way/620153627":    {"naam": "Jeugdland / Maakland"},
     "way/144446798":    {"naam": "Grijze Speeltuin"},
     "node/8203340893":  {"naam": "Speeltuin De Witte Boei"},
+    # Utrecht en Houten
+    "node/12288259589": {"soort": "restaurant-cafe", "binnen_buiten": "binnen"},  # Papa's Pannekoeken
+    "way/1314385732":   {"binnen_buiten": "buiten"},                               # Spetterbadje
+    "node/3041444076":  {"binnen_buiten": "buiten"},                               # De Kwakel (buitenbad)
+    "way/266674003":    {"binnen_buiten": "buiten"},                               # Den Hommel (buitenbad)
+    "node/3381143753":  {"binnen_buiten": "buiten"},                               # Krommerijn (buitenbad)
+    "node/2767880127":  {"binnen_buiten": "beide"},                                # Fletiomare
+    "way/72595410":     {"water": True},                                           # Waterspeelplaats La Bohèmedreef
+    "way/947226820":    {"water": True},                                           # Waterspeeltuin
+    "way/986143351":    {"naam": "Natuurlijke speeltuin"},
+    "way/1175774030":   {"naam": "De Kinderhof"},
+    "way/34869638":     {"naam": "Het Samenzijn plein"},
 }
 
 
@@ -88,7 +114,7 @@ def adres_van(t):
     return f"{straat} {t.get('addr:housenumber', '')}".strip()[:200]
 
 
-def main(pad):
+def main(pad, regio="amsterdam"):
     elementen = json.load(open(pad, encoding="utf-8"))["elements"]
     plekken = []
     for e in elementen:
@@ -97,6 +123,8 @@ def main(pad):
         naam = (t.get("name") or "").strip().strip('"').strip()
         soort = soort_van(t)
         if not naam or not soort or osm_id in UITSLUITEN:
+            continue
+        if any(w in naam.lower() for w in BESLOTEN):
             continue
         if t.get("access") in ("private", "no"):
             continue
@@ -108,7 +136,7 @@ def main(pad):
             "osm_id": osm_id,
             "naam": naam[:120],
             "soort": soort,
-            "regio": "amsterdam",
+            "regio": regio,
             "lat": round(lat, 7),
             "lon": round(lon, 7),
             "adres": adres_van(t),
@@ -140,4 +168,4 @@ def main(pad):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], *(sys.argv[2:3]))

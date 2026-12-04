@@ -36,7 +36,7 @@ Spotty begint in Amsterdam en moet later kunnen uitbreiden naar andere steden. E
 | `centrum_lat`, `centrum_lon` | getal | Waar de kaart start als de locatie onbekend is |
 | `actief` | ja/nee | Alleen actieve regio's zijn zichtbaar in de app. Standaard **nee**. |
 
-Startwaarde: één regio, `amsterdam`, actief.
+Actief: `amsterdam`, `utrecht` en `houten` (sinds 2026-12-04). De app toont deze lijst als regiokiezer in de kop; een nieuwe actieve rij verschijnt daar vanzelf.
 
 RLS: bezoekers mogen alleen `select` waar `actief = true`. Er zijn geen insert-, update- of delete-policies.
 
