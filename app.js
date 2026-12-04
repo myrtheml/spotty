@@ -12,12 +12,14 @@ const svg = (pad) =>
 
 // Soorten zoals ze in de database staan, met label en icoon
 const SOORTEN = {
-  "speeltuin":       { label: "Speeltuin",       icoon: svg('<path d="M4 21 7 4h10l3 17"/><path d="M10 4v10M14 4v10M9 14h6"/>') },
-  "kinderboerderij": { label: "Kinderboerderij", icoon: svg('<path d="M3 21V10l9-6 9 6v11z"/><path d="M9 21v-6h6v6"/>') },
-  "zwembad":         { label: "Zwembad",         icoon: svg('<path d="M2 19c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 15V6a2 2 0 0 1 4 0M14 15V6a2 2 0 0 1 4 0M8 9h6M8 12h6"/>') },
-  "restaurant-cafe": { label: "Restaurant-café", icoon: svg('<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2 2 0 0 1 0 4H16M8 3v3M12 3v3"/>') },
-  "binnenspeeltuin": { label: "Binnenspeeltuin", icoon: svg('<path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><circle cx="12" cy="15" r="2.5"/>') },
-  "overig":          { label: "Overig",          icoon: svg('<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>') }
+  // Minimale lijniconen (24 px grid, lijn 1,75 px) op een zachte tint per type plek:
+  // olijf = buiten & natuur, lucht = water & binnen, zand = eten & overig.
+  "speeltuin":       { label: "Speeltuin",       tint: "olijf", icoon: svg('<path d="M5 20V6M9 20V6M5 10h4M5 14h4M9 6c4 0 5 5 7 9s2.5 5 4 5"/>') },
+  "kinderboerderij": { label: "Kinderboerderij", tint: "olijf", icoon: svg('<path d="M4 20V10l8-6 8 6v10M10 20v-5h4v5"/>') },
+  "zwembad":         { label: "Zwembad",         tint: "lucht", icoon: svg('<path d="M3 10c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2M3 16c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/>') },
+  "restaurant-cafe": { label: "Restaurant-café", tint: "zand",  icoon: svg('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16"/>') },
+  "binnenspeeltuin": { label: "Binnenspeeltuin", tint: "lucht", icoon: svg('<path d="M4 11l8-6 8 6v9H4z"/><circle cx="12" cy="15" r="2"/>') },
+  "overig":          { label: "Overig",          tint: "zand",  icoon: svg('<circle cx="12" cy="12" r="3"/>') }
 };
 const soortVoor = (soort) => SOORTEN[soort] || SOORTEN["overig"];
 
@@ -114,10 +116,10 @@ function maakMarker(p) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null; // kapotte coördinaten overslaan
   const icoon = L.divIcon({
     className: "",
-    html: `<div class="pin-vlak"><div class="pin ${p.bron === "eigen" ? "eigen" : ""}">${soortVoor(p.soort).icoon}</div></div>`,
-    iconSize: [44, 46],
-    iconAnchor: [22, 43],
-    popupAnchor: [0, -40]
+    html: `<div class="pin-vlak"><div class="pin tint-${soortVoor(p.soort).tint} ${p.bron === "eigen" ? "eigen" : ""}">${soortVoor(p.soort).icoon}</div></div>`,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    popupAnchor: [0, -18]
   });
   const marker = L.marker([lat, lon], { icon: icoon, title: String(p.naam ?? ""), alt: String(p.naam ?? "") })
     .bindPopup(kaartje({ ...p, lat, lon }));
