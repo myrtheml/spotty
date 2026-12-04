@@ -242,13 +242,13 @@
     .knop-spot {
       order: 2; margin-left: auto; min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-4) 0 var(--spotty-space-3);
       display: inline-flex; align-items: center; gap: var(--spotty-space-1);
-      border: 1px solid var(--spotty-sky); border-radius: var(--spotty-radius-pill);
-      background: var(--spotty-sky); color: var(--spotty-text);
+      border: 1px solid var(--spotty-primary); border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-primary); color: var(--spotty-on-primary);
       font: 600 var(--spotty-text-sm) var(--spotty-font); white-space: nowrap; cursor: pointer;
       transition: background var(--spotty-motion) ease-out;
     }
-    .knop-spot:hover { background: var(--spotty-sky-hover); }
-    .knop-spot svg { width: 18px; height: 18px; fill: none; stroke: var(--spotty-primary); stroke-width: 2; stroke-linecap: round; }
+    .knop-spot:hover { background: var(--spotty-primary-hover); }
+    .knop-spot svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .knop-zoek {
       order: 4; width: var(--spotty-touch-target); height: var(--spotty-touch-target);
       display: grid; place-items: center; border: 1px solid var(--spotty-sky); border-radius: var(--spotty-radius-pill);
