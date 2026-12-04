@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="spotty-tokens.css">
   <style>
     * { box-sizing: border-box; }
+    /* Luchtblauw als vaste kleur voor rustige knoppen en accenten (bessenrood blijft de hoofdactie) */
+    :root { --spotty-sky-hover: #96b4c4; --spotty-sky-licht: #e2ebf0; }
     html, body {
       margin: 0; height: 100%;
       font-family: var(--spotty-font);
@@ -34,7 +36,7 @@
       background: var(--spotty-bg);
       padding: calc(var(--spotty-space-3) + env(safe-area-inset-top)) var(--spotty-space-4) var(--spotty-space-3);
       display: flex; align-items: center; gap: var(--spotty-space-2) var(--spotty-space-4); flex-wrap: wrap;
-      border-bottom: 1px solid #e5dfd3;
+      border-bottom: 3px solid var(--spotty-sky);
     }
     .logo { margin: 0; display: flex; align-items: center; gap: var(--spotty-space-2); }
     .logo-pin { width: auto; height: 32px; flex: none; display: block; }
@@ -97,7 +99,8 @@
     .kaartje h2 { margin: 0; padding-right: var(--spotty-space-6); font-size: var(--spotty-text-lg); font-weight: 700; line-height: 1.4; }
     .kaartje .soort {
       display: flex; align-items: center; gap: var(--spotty-space-2);
-      color: var(--spotty-text-muted); font-size: var(--spotty-text-sm); font-weight: 500;
+      width: fit-content; padding: 2px 12px 2px 8px; border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-sky-licht); color: var(--spotty-text); font-size: var(--spotty-text-sm); font-weight: 600;
       margin: var(--spotty-space-1) 0 var(--spotty-space-3);
     }
     .kaartje .soort svg { width: 18px; height: 18px; flex: none; }
@@ -155,11 +158,11 @@
     }
     .knop-locatie {
       width: 44px; height: 44px; display: grid; place-items: center;
-      background: var(--spotty-surface); color: var(--spotty-text);
-      border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control);
-      cursor: pointer; padding: 0;
+      background: var(--spotty-sky); color: var(--spotty-text);
+      border: 1px solid var(--spotty-sky-hover); border-radius: var(--spotty-radius-control);
+      cursor: pointer; padding: 0; transition: background var(--spotty-motion) ease-out;
     }
-    .knop-locatie:hover { background: var(--spotty-bg); }
+    .knop-locatie:hover { background: var(--spotty-sky-hover); }
     .knop-locatie svg { width: 22px; height: 22px; }
     .knop-locatie.zoekt svg { opacity: .4; }
     .melding {
@@ -196,7 +199,7 @@
       border-radius: var(--spotty-radius-pill); padding: 0 var(--spotty-space-6);
       box-shadow: 0 4px 16px rgba(45, 41, 38, .22);
     }
-    .knop-filters .teller { background: var(--spotty-surface); color: var(--spotty-primary); }
+    .knop-filters .teller { background: var(--spotty-sky); color: var(--spotty-text); }
     .teller {
       min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--spotty-radius-pill);
       background: var(--spotty-primary); color: var(--spotty-on-primary);
@@ -210,7 +213,7 @@
       padding: 0; border: 0; border-radius: 20px 20px 0 0;
       background: var(--spotty-surface); color: var(--spotty-text);
       box-shadow: 0 -8px 32px rgba(45, 41, 38, .2);
-      display: none; flex-direction: column;
+      display: none; flex-direction: column; overflow: hidden;
     }
     dialog.paneel[open] { display: flex; }
     dialog.paneel::backdrop { background: rgba(45, 41, 38, .35); }
@@ -218,7 +221,7 @@
     .paneel-kop {
       display: flex; align-items: center; justify-content: space-between;
       padding: var(--spotty-space-3) var(--spotty-space-2) var(--spotty-space-3) var(--spotty-space-4);
-      border-bottom: 1px solid #e5dfd3;
+      background: var(--spotty-sky-licht); border-bottom: 1px solid var(--spotty-sky);
     }
     .paneel-kop h2 { margin: 0; font-size: var(--spotty-text-lg); font-weight: 700; }
     .sluit {
@@ -239,20 +242,20 @@
     .knop-spot {
       order: 2; margin-left: auto; min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-4) 0 var(--spotty-space-3);
       display: inline-flex; align-items: center; gap: var(--spotty-space-1);
-      border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
-      background: var(--spotty-surface); color: var(--spotty-text);
+      border: 1px solid var(--spotty-sky); border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-sky); color: var(--spotty-text);
       font: 600 var(--spotty-text-sm) var(--spotty-font); white-space: nowrap; cursor: pointer;
       transition: background var(--spotty-motion) ease-out;
     }
-    .knop-spot:hover { background: var(--spotty-bg); }
+    .knop-spot:hover { background: var(--spotty-sky-hover); }
     .knop-spot svg { width: 18px; height: 18px; fill: none; stroke: var(--spotty-primary); stroke-width: 2; stroke-linecap: round; }
     .knop-zoek {
       order: 4; width: var(--spotty-touch-target); height: var(--spotty-touch-target);
-      display: grid; place-items: center; border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
-      background: var(--spotty-surface); color: var(--spotty-text); cursor: pointer;
+      display: grid; place-items: center; border: 1px solid var(--spotty-sky); border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-sky); color: var(--spotty-text); cursor: pointer;
       transition: background var(--spotty-motion) ease-out;
     }
-    .knop-zoek:hover { background: var(--spotty-bg); }
+    .knop-zoek:hover { background: var(--spotty-sky-hover); }
     .knop-zoek svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
     /* Mobiel: regel 1 logo + Spot toevoegen, regel 2 regiokiezer + zoeken. Breed: alles op één regel. */
     .regio-regel { order: 3; flex: 1 1 220px; }
@@ -282,7 +285,7 @@
     .zoek-lijst button:focus-visible { outline: 3px solid var(--spotty-focus); outline-offset: -3px; }
     .zoek-lijst .zoek-icoon {
       flex: none; width: 40px; height: 40px; border-radius: var(--spotty-radius-control);
-      display: grid; place-items: center; background: var(--spotty-bg);
+      display: grid; place-items: center; background: var(--spotty-sky-licht);
     }
     .zoek-lijst .zoek-icoon svg { width: 22px; height: 22px; }
     .zoek-lijst b { display: block; font-weight: 600; }
