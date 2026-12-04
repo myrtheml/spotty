@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Beveiliging: alleen eigen scripts (+ Leaflet), data alleen van Supabase en de PDOK-adreszoeker -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://whbevpxjdjvuorvfqxqu.supabase.co https://api.pdok.nl; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f6edda">
+  <title>Spotty — beheer</title>
+  <link rel="icon" type="image/svg+xml" href="spotty-de-spot.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="spotty-tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: var(--spotty-font); font-size: var(--spotty-text-base);
+      line-height: var(--spotty-leading); color: var(--spotty-text); background: var(--spotty-bg);
+    }
+    [hidden] { display: none !important; }
+    header {
+      display: flex; align-items: center; gap: var(--spotty-space-3); flex-wrap: wrap;
+      padding: calc(var(--spotty-space-3) + env(safe-area-inset-top)) var(--spotty-space-4) var(--spotty-space-3);
+      border-bottom: 1px solid #e5dfd3;
+    }
+    .logo { margin: 0; display: flex; align-items: center; gap: var(--spotty-space-2); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo img { height: 28px; width: auto; }
+    .logo .punt { color: var(--spotty-primary); }
+    .logo small { font-size: var(--spotty-text-sm); font-weight: 600; color: var(--spotty-text-muted); letter-spacing: 0; margin-left: var(--spotty-space-1); }
+    header .rechts { margin-left: auto; display: flex; gap: var(--spotty-space-2); align-items: center; }
+    main { max-width: 880px; margin: 0 auto; padding: var(--spotty-space-4); }
+    h2 { font-size: var(--spotty-text-lg); margin: 0 0 var(--spotty-space-3); }
+    a { color: var(--spotty-primary); }
+    :is(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--spotty-focus); outline-offset: 2px; }
+
+    .knop {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--spotty-space-2);
+      min-height: var(--spotty-control-height); padding: 0 var(--spotty-space-4);
+      font: 600 var(--spotty-text-base) var(--spotty-font); border-radius: var(--spotty-radius-control);
+      cursor: pointer; transition: background-color var(--spotty-motion) ease-out; text-decoration: none;
+    }
+    .knop-primair { background: var(--spotty-primary); color: var(--spotty-on-primary); border: 0; }
+    .knop-primair:hover { background: var(--spotty-primary-hover); }
+    .knop-rustig { background: var(--spotty-surface); color: var(--spotty-text); border: 1px solid var(--spotty-border); }
+    .knop-rustig:hover { background: var(--spotty-bg); }
+    .knop-klein { min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-3); font-size: var(--spotty-text-sm); }
+    .knop-gevaar { background: none; border: 1px solid var(--spotty-error); color: var(--spotty-error); }
+    .knop[disabled] { background: var(--spotty-disabled-bg); color: var(--spotty-disabled-text); border-color: transparent; cursor: not-allowed; }
+
+    .kaart-blok { background: var(--spotty-surface); border: 1px solid #e5dfd3; border-radius: var(--spotty-radius-card); padding: var(--spotty-space-4); margin-bottom: var(--spotty-space-3); }
+    .inloggen { max-width: 420px; margin: var(--spotty-space-8) auto; }
+    .veld { display: block; margin-bottom: var(--spotty-space-3); }
+    .veld > span { display: block; font-weight: 600; font-size: var(--spotty-text-sm); margin-bottom: 4px; }
+    .veld input, .veld select, .veld textarea {
+      width: 100%; min-height: var(--spotty-control-height); padding: var(--spotty-space-2) var(--spotty-space-3);
+      font: 400 16px var(--spotty-font); color: var(--spotty-text);
+      background: var(--spotty-surface); border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control);
+    }
+    .veld textarea { min-height: 90px; resize: vertical; }
+    .rij { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 var(--spotty-space-3); }
+    .vinkje { display: flex; align-items: center; gap: var(--spotty-space-2); min-height: var(--spotty-touch-target); font-weight: 600; }
+    .vinkje input { width: 22px; height: 22px; accent-color: var(--spotty-primary); }
+    .fout { color: var(--spotty-error); background: var(--spotty-error-bg); font-size: var(--spotty-text-sm); font-weight: 600; padding: var(--spotty-space-3); border-radius: var(--spotty-radius-control); margin: var(--spotty-space-3) 0 0; }
+    .fout:empty { display: none; }
+    .hulp { font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); margin: 0 0 var(--spotty-space-3); }
+
+    .tabs { display: flex; gap: var(--spotty-space-2); margin-bottom: var(--spotty-space-4); }
+    .tabs button {
+      min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-4); border-radius: var(--spotty-radius-pill);
+      border: 1px solid var(--spotty-border); background: var(--spotty-surface); color: var(--spotty-text);
+      font: 600 var(--spotty-text-sm) var(--spotty-font); cursor: pointer;
+    }
+    .tabs button[aria-selected="true"] { background: var(--spotty-primary); border-color: var(--spotty-primary); color: var(--spotty-on-primary); }
+
+    .tip h3, .plek-rij b { margin: 0; font-size: var(--spotty-text-base); }
+    .tip dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--spotty-space-3); margin: var(--spotty-space-2) 0; font-size: var(--spotty-text-sm); }
+    .tip dt { color: var(--spotty-text-muted); }
+    .tip dd { margin: 0; overflow-wrap: anywhere; }
+    .tip .acties { display: flex; flex-wrap: wrap; gap: var(--spotty-space-2); margin-top: var(--spotty-space-3); }
+    .leeg { color: var(--spotty-text-muted); text-align: center; padding: var(--spotty-space-8) 0; }
+
+    .zoekbalk { display: flex; gap: var(--spotty-space-2); flex-wrap: wrap; margin-bottom: var(--spotty-space-3); }
+    .zoekbalk input, .zoekbalk select { min-height: var(--spotty-control-height); padding: 0 var(--spotty-space-3); font: 400 16px var(--spotty-font); border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control); background: var(--spotty-surface); color: var(--spotty-text); }
+    .zoekbalk input { flex: 1 1 200px; }
+    .plek-lijst { list-style: none; margin: 0; padding: 0; }
+    .plek-rij button {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--spotty-space-3);
+      min-height: 56px; padding: var(--spotty-space-2) var(--spotty-space-3); text-align: left;
+      background: var(--spotty-surface); border: 1px solid #e5dfd3; border-radius: var(--spotty-radius-control);
+      margin-bottom: var(--spotty-space-2); font: inherit; color: inherit; cursor: pointer;
+    }
+    .plek-rij button:hover { background: #fffdf8; }
+    .plek-rij small { display: block; font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); }
+    .label { font-size: var(--spotty-text-sm); font-weight: 600; padding: 2px 10px; border-radius: var(--spotty-radius-pill); background: var(--spotty-disabled-bg); color: var(--spotty-text-muted); white-space: nowrap; }
+
+    dialog.venster {
+      width: min(720px, 100%); max-height: 94vh; padding: 0; border: 0; border-radius: var(--spotty-radius-card);
+      background: var(--spotty-surface); color: var(--spotty-text); box-shadow: 0 8px 32px rgba(45, 41, 38, .25);
+    }
+    dialog.venster::backdrop { background: rgba(45, 41, 38, .4); }
+    .venster-kop { display: flex; justify-content: space-between; align-items: center; padding: var(--spotty-space-3) var(--spotty-space-2) var(--spotty-space-3) var(--spotty-space-4); border-bottom: 1px solid #e5dfd3; position: sticky; top: 0; background: var(--spotty-surface); z-index: 2; }
+    .venster-kop h2 { margin: 0; }
+    .sluit { width: 44px; height: 44px; border: 0; background: none; font: 400 26px/1 var(--spotty-font); color: var(--spotty-text-muted); cursor: pointer; border-radius: var(--spotty-radius-control); }
+    .venster-inhoud { padding: var(--spotty-space-4); }
+    .venster-voet { display: flex; justify-content: flex-end; gap: var(--spotty-space-3); padding: var(--spotty-space-3) var(--spotty-space-4); border-top: 1px solid #e5dfd3; position: sticky; bottom: 0; background: var(--spotty-surface); }
+    .mini-kaart { height: 260px; border-radius: var(--spotty-radius-control); border: 1px solid var(--spotty-border); margin-bottom: var(--spotty-space-2); }
+    .adres-zoek { display: flex; gap: var(--spotty-space-2); margin-bottom: var(--spotty-space-2); }
+    .adres-zoek input { flex: 1; min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-3); font: 400 16px var(--spotty-font); border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control); background: var(--spotty-surface); }
+    .adres-resultaten { list-style: none; margin: 0 0 var(--spotty-space-2); padding: 0; }
+    .adres-resultaten button { width: 100%; text-align: left; min-height: var(--spotty-touch-target); padding: 0 var(--spotty-space-3); border: 0; border-radius: var(--spotty-radius-control); background: var(--spotty-bg); margin-bottom: 4px; font: inherit; font-size: var(--spotty-text-sm); cursor: pointer; }
+    fieldset { border: 0; padding: 0; margin: 0 0 var(--spotty-space-3); }
+    legend { font-weight: 700; margin-bottom: var(--spotty-space-2); padding: 0; }
+    .melding { position: fixed; left: 50%; bottom: calc(var(--spotty-space-6) + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--spotty-text); color: var(--spotty-bg); padding: var(--spotty-space-2) var(--spotty-space-4); border-radius: var(--spotty-radius-pill); font-size: var(--spotty-text-sm); font-weight: 600; z-index: 5000; max-width: calc(100% - 32px); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="logo"><img src="spotty-de-spot.svg" alt="" width="25" height="28"><span>spotty<span class="punt">.</span></span><small>beheer</small></h1>
+    <div class="rechts">
+      <a class="knop knop-rustig knop-klein" href="./">Naar de kaart</a>
+      <button type="button" class="knop knop-rustig knop-klein" id="uitloggen" hidden>Uitloggen</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Inloggen (Supabase Auth). Geen sign-up: het account maakt de eigenaar aan in het dashboard. -->
+    <section class="inloggen kaart-blok" id="inlog-blok" hidden>
+      <h2>Inloggen voor beheer</h2>
+      <form id="inlog-formulier" novalidate>
+        <label class="veld"><span>E-mailadres</span><input type="email" name="email" autocomplete="username" required></label>
+        <label class="veld"><span>Wachtwoord</span><input type="password" name="wachtwoord" autocomplete="current-password" required></label>
+        <button type="submit" class="knop knop-primair" style="width:100%">Inloggen</button>
+        <p class="fout" id="inlog-fout" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="beheer-blok" hidden>
+      <div class="tabs" role="tablist" aria-label="Beheer">
+        <button type="button" role="tab" id="tab-tips" aria-controls="paneel-tips" aria-selected="true">Tips <span id="tips-aantal"></span></button>
+        <button type="button" role="tab" id="tab-plekken" aria-controls="paneel-plekken" aria-selected="false">Plekken</button>
+      </div>
+
+      <div id="paneel-tips" role="tabpanel" aria-labelledby="tab-tips">
+        <p class="hulp">Nieuwe tips van ouders. Kies bij goedkeuren de plek op de kaart; dan staat hij meteen op Spotty.</p>
+        <div id="tips-lijst"></div>
+      </div>
+
+      <div id="paneel-plekken" role="tabpanel" aria-labelledby="tab-plekken" hidden>
+        <div class="zoekbalk">
+          <input type="search" id="plek-zoek" placeholder="Zoek op naam of adres" aria-label="Zoek een plek" maxlength="80">
+          <select id="plek-regio" aria-label="Regio"><option value="">Alle regio's</option></select>
+          <button type="button" class="knop knop-primair" id="nieuwe-plek">Nieuwe plek</button>
+        </div>
+        <p class="hulp" id="plekken-teller"></p>
+        <ul class="plek-lijst" id="plekken-lijst"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Venster: plek bewerken, nieuwe plek of tip goedkeuren -->
+  <dialog class="venster" id="plek-venster" aria-labelledby="plek-venster-titel">
+    <form id="plek-formulier" novalidate>
+      <div class="venster-kop">
+        <h2 id="plek-venster-titel">Plek</h2>
+        <button type="button" class="sluit" data-sluit aria-label="Sluiten">&times;</button>
+      </div>
+      <div class="venster-inhoud">
+        <div id="plek-velden">
+          <label class="veld"><span>Naam</span><input name="naam" maxlength="120" required></label>
+          <div class="rij">
+            <label class="veld"><span>Soort</span><select name="soort" id="veld-soort"></select></label>
+            <label class="veld"><span>Binnen of buiten</span>
+              <select name="binnen_buiten"><option value="">Onbekend</option><option value="binnen">Binnen</option><option value="buiten">Buiten</option><option value="beide">Binnen en buiten</option></select>
+            </label>
+          </div>
+          <label class="veld"><span>Adres</span><input name="adres" maxlength="200"></label>
+          <label class="veld"><span>Google Maps-link (optioneel, https)</span><input name="maps_link" type="url" maxlength="500"></label>
+          <fieldset><legend>Leeftijd</legend><div class="rij" id="velden-leeftijd"></div></fieldset>
+          <fieldset><legend>Voor jou en je kind</legend><div class="rij" id="velden-extra"></div></fieldset>
+          <fieldset><legend>Eten en drinken</legend><div class="rij" id="velden-eten"></div></fieldset>
+          <label class="veld"><span>Tip voor ouders (optioneel)</span><textarea name="tip" maxlength="500"></textarea></label>
+          <label class="vinkje"><input type="checkbox" name="zichtbaar"> Zichtbaar op de kaart</label>
+        </div>
+
+        <fieldset>
+          <legend>Locatie</legend>
+          <div class="rij"><label class="veld"><span>Regio</span><select name="regio" id="veld-regio"></select></label></div>
+          <div class="adres-zoek">
+            <input type="search" id="adres-zoek" placeholder="Zoek adres om de pin te zetten" aria-label="Zoek adres" maxlength="120">
+            <button type="button" class="knop knop-rustig knop-klein" id="adres-zoek-knop">Zoek</button>
+          </div>
+          <ul class="adres-resultaten" id="adres-resultaten"></ul>
+          <div class="mini-kaart" id="mini-kaart" aria-label="Kaart: tik om de plek te kiezen, of sleep de pin"></div>
+          <p class="hulp" id="positie-tekst">Tik op de kaart om de plek te kiezen.</p>
+        </fieldset>
+        <p class="fout" id="plek-fout" role="alert"></p>
+      </div>
+      <div class="venster-voet">
+        <button type="button" class="knop knop-rustig" data-sluit>Annuleren</button>
+        <button type="submit" class="knop knop-primair" id="plek-opslaan">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="melding" id="melding" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Officiële Supabase-client, vastgezette versie 2.120.0, lokaal geserveerd (npm-integriteit gecontroleerd) -->
+  <script src="vendor/supabase-js-2.120.0.js"></script>
+  <script src="beheer.js"></script>
+</body>
+</html>

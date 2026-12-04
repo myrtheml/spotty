@@ -13,7 +13,7 @@ Gebruik:
 
 Regels (zie PLAN.md en DATA-REGELS.md):
   - alleen plekken met een naam;
-  - geschikt voor alle leeftijdsfases; terras onbekend;
+  - leeftijden per soort (zie LEEFTIJDEN); terras onbekend;
   - water ja bij zwembaden en waterspeelplekken, anders onbekend;
   - data valt onder de ODbL (bron: OpenStreetMap-bijdragers).
 """
@@ -85,6 +85,14 @@ CORRECTIES = {
 }
 
 
+# Standaardleeftijden per soort; None = onbekend (DATA-REGELS.md sectie 6)
+LEEFTIJDEN = {
+    "speeltuin":       {"baby": None, "dreumes": True, "peuter": True, "kleuter": True},
+    "binnenspeeltuin": {"baby": None, "dreumes": None, "peuter": True, "kleuter": True},
+}
+ALLE_FASES = {"baby": True, "dreumes": True, "peuter": True, "kleuter": True}
+
+
 def soort_van(t):
     if t.get("zoo") == "petting_zoo":
         return "kinderboerderij"
@@ -140,7 +148,7 @@ def main(pad, regio="amsterdam"):
             "lat": round(lat, 7),
             "lon": round(lon, 7),
             "adres": adres_van(t),
-            "baby": True, "dreumes": True, "peuter": True, "kleuter": True,
+            **LEEFTIJDEN.get(soort, ALLE_FASES),
             "binnen_buiten": binnen_buiten_van(soort, t),
             "terras": None,
             "water": True if soort == "zwembad" else None,
