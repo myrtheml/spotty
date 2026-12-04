@@ -16,12 +16,12 @@
 
 # Vangnet: privébestanden nooit serveren, ook niet na een handmatige upload van de hele map
 [[redirects]]
-  from = "/*.xlsx"
+  from = "/plekken.xlsx"
   to = "/niet-gevonden"
   status = 404
   force = true
 [[redirects]]
-  from = "/*.pdf"
+  from = "/Spotty-Brand-en-App-Guide-0.2.pdf"
   to = "/niet-gevonden"
   status = 404
   force = true
@@ -31,7 +31,12 @@
   status = 404
   force = true
 [[redirects]]
-  from = "/.env*"
+  from = "/Look%26feel.png"
+  to = "/niet-gevonden"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.env"
   to = "/niet-gevonden"
   status = 404
   force = true
