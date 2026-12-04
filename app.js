@@ -12,14 +12,14 @@ const svg = (pad) =>
 
 // Soorten zoals ze in de database staan, met label en icoon
 const SOORTEN = {
-  // Minimale lijniconen (24 px grid, lijn 1,75 px) op een zachte tint per type plek:
-  // olijf = buiten & natuur, lucht = water & binnen, zand = eten & overig.
-  "speeltuin":       { label: "Speeltuin",       tint: "olijf", icoon: svg('<path d="M5 20V6M9 20V6M5 10h4M5 14h4M9 6c4 0 5 5 7 9s2.5 5 4 5"/>') },
-  "kinderboerderij": { label: "Kinderboerderij", tint: "olijf", icoon: svg('<path d="M4 20V10l8-6 8 6v10M10 20v-5h4v5"/>') },
-  "zwembad":         { label: "Zwembad",         tint: "lucht", icoon: svg('<path d="M3 10c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2M3 16c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/>') },
-  "restaurant-cafe": { label: "Restaurant-café", tint: "zand",  icoon: svg('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16"/>') },
-  "binnenspeeltuin": { label: "Binnenspeeltuin", tint: "lucht", icoon: svg('<path d="M4 11l8-6 8 6v9H4z"/><circle cx="12" cy="15" r="2"/>') },
-  "overig":          { label: "Overig",          tint: "zand",  icoon: svg('<circle cx="12" cy="12" r="3"/>') }
+  // Minimale lijniconen (24 px grid, lijn 1,75 px). Pinkleur per type plek (app-mockup):
+  // olijf = buiten & natuur, luchtblauw = water, vanille = binnen & eten. Spotty-tips: bessenrood.
+  "speeltuin":       { label: "Speeltuin",       kleur: "olijf", icoon: svg('<path d="M5 20V6M9 20V6M5 10h4M5 14h4M9 6c4 0 5 5 7 9s2.5 5 4 5"/>') },
+  "kinderboerderij": { label: "Kinderboerderij", kleur: "olijf", icoon: svg('<path d="M4 20V10l8-6 8 6v10M10 20v-5h4v5"/>') },
+  "zwembad":         { label: "Zwembad",         kleur: "lucht", icoon: svg('<path d="M3 10c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2M3 16c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/>') },
+  "restaurant-cafe": { label: "Restaurant-café", kleur: "vanille", icoon: svg('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16"/>') },
+  "binnenspeeltuin": { label: "Binnenspeeltuin", kleur: "vanille", icoon: svg('<path d="M4 11l8-6 8 6v9H4z"/><circle cx="12" cy="15" r="2"/>') },
+  "overig":          { label: "Overig",          kleur: "vanille", icoon: svg('<circle cx="12" cy="12" r="3"/>') }
 };
 const soortVoor = (soort) => SOORTEN[soort] || SOORTEN["overig"];
 
@@ -109,6 +109,18 @@ function kaartje(p) {
 }
 
 const plekkenLaag = L.layerGroup().addTo(kaart);
+
+// Pin in de vorm van het logo (de spot-pin), met het categorie-icoon in de kop
+const PIN_VORM = "M20 3C10.6 3 4 10.1 4 19c0 7.5 7.1 15 13.8 21a3.3 3.3 0 0 0 4.4 0C28.9 34 36 26.5 36 19c0-8.9-6.6-16-16-16Z";
+function pinHtml(p) {
+  const soort = soortVoor(p.soort);
+  const kleur = p.bron === "eigen" ? "bessen" : soort.kleur;
+  const pad = soort.icoon.slice(soort.icoon.indexOf(">") + 1, soort.icoon.lastIndexOf("</svg>"));
+  return `<div class="pin-vlak"><svg class="pin pin-${kleur}" viewBox="0 0 40 44" aria-hidden="true">
+    <path class="pin-vorm" d="${PIN_VORM}"/>
+    <g class="pin-icoon" transform="translate(11 10) scale(.75)" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${pad}</g>
+  </svg></div>`;
+}
 let allePlekken = []; // { plek, marker }
 
 function maakMarker(p) {
@@ -116,10 +128,10 @@ function maakMarker(p) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null; // kapotte coördinaten overslaan
   const icoon = L.divIcon({
     className: "",
-    html: `<div class="pin-vlak"><div class="pin tint-${soortVoor(p.soort).tint} ${p.bron === "eigen" ? "eigen" : ""}">${soortVoor(p.soort).icoon}</div></div>`,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    popupAnchor: [0, -18]
+    html: pinHtml(p),
+    iconSize: [44, 46],
+    iconAnchor: [22, 44],
+    popupAnchor: [0, -38]
   });
   const marker = L.marker([lat, lon], { icon: icoon, title: String(p.naam ?? ""), alt: String(p.naam ?? "") })
     .bindPopup(kaartje({ ...p, lat, lon }));
@@ -426,7 +438,7 @@ function opPositie(pos) {
   locatieKnop.knop.classList.remove("zoekt");
   if (!mijnStip) {
     mijnCirkel = L.circle(mijnPositie, {
-      radius: accuracy, stroke: false, fillColor: "#3f607e", fillOpacity: .12, interactive: false
+      radius: accuracy, stroke: false, fillColor: "#abc5d2", fillOpacity: .35, interactive: false
     }).addTo(kaart);
     mijnStip = L.marker(mijnPositie, {
       icon: L.divIcon({ className: "", html: '<div class="mijn-stip"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),

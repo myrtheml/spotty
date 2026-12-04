@@ -8,8 +8,8 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#f6edda">
   <title>Spotty — kindvriendelijke plekken in Amsterdam</title>
-  <!-- App-icoon: de samenstip (Brand & App Guide 0.2, richting 02) -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237b3441'/%3E%3Ccircle cx='26' cy='26' r='12' fill='%23faf7ef'/%3E%3Ccircle cx='44' cy='44' r='6.5' fill='%23faf7ef'/%3E%3C/svg%3E">
+  <!-- Logo: de spot-pin -->
+  <link rel="icon" type="image/svg+xml" href="spotty-de-spot.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
@@ -37,7 +37,7 @@
       border-bottom: 1px solid #e5dfd3;
     }
     .logo { margin: 0; display: flex; align-items: center; gap: var(--spotty-space-2); }
-    .samenstip { width: 32px; height: 32px; flex: none; }
+    .logo-pin { width: auto; height: 32px; flex: none; display: block; }
     .woordmerk {
       margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1;
       min-width: 96px;
@@ -50,32 +50,21 @@
 
     /* Kaart: rustige kleuren, de plek is de held */
     #kaart { flex: 1; background: var(--spotty-bg); }
-    #kaart .leaflet-tile-pane { filter: saturate(.55) sepia(.12) brightness(1.02); }
+    #kaart .leaflet-tile-pane { filter: url(#spotty-kaartkleuren); }
 
-    /* Pins: de stip (Brand guide). 34 px zichtbaar, 44 px aanraakvlak.
-       Dun inkt-lijnicoon op een zachte merktint, zoals de merk-chips. Spotty-tips in bessenrood. */
-    :root {
-      --tint-zand:  #e9ddbc;
-      --tint-lucht: #cfdde5;
-      --tint-olijf: #dde2c8;
-    }
-    .pin-vlak { width: 44px; height: 44px; display: grid; place-items: center; }
-    .pin {
-      width: 34px; height: 34px; border-radius: 50%;
-      display: grid; place-items: center;
-      background: var(--tint-zand); color: var(--spotty-text);
-      border: 2px solid var(--spotty-surface);
-      box-shadow: 0 1px 4px rgba(45, 41, 38, .2);
-      transition: box-shadow var(--spotty-motion) ease-out;
-    }
-    .pin.tint-lucht { background: var(--tint-lucht); }
-    .pin.tint-olijf { background: var(--tint-olijf); }
-    .pin.eigen { background: var(--spotty-primary); color: var(--spotty-on-primary); }
-    .pin svg { width: 18px; height: 18px; }
+    /* Pins: de spot-pin uit het logo, gevuld met de merkkleuren (app-mockup).
+       ±34 px zichtbaar, 44 px aanraakvlak. Categorie = icoon; selectie = extra ring. */
+    .pin-vlak { width: 44px; height: 46px; display: flex; align-items: flex-end; justify-content: center; }
+    .pin { width: 36px; height: 40px; overflow: visible; filter: drop-shadow(0 2px 3px rgba(45, 41, 38, .25)); }
+    .pin-vorm { stroke: var(--spotty-surface); stroke-width: 1.5; transition: stroke var(--spotty-motion) ease-out; }
+    .pin-olijf   .pin-vorm { fill: var(--spotty-olive); }   .pin-olijf   .pin-icoon { stroke: var(--spotty-surface); }
+    .pin-lucht   .pin-vorm { fill: var(--spotty-sky); }     .pin-lucht   .pin-icoon { stroke: var(--spotty-text); }
+    .pin-vanille .pin-vorm { fill: var(--spotty-surface); stroke: rgba(45, 41, 38, .25); } .pin-vanille .pin-icoon { stroke: var(--spotty-text); }
+    .pin-bessen  .pin-vorm { fill: var(--spotty-primary); } .pin-bessen  .pin-icoon { stroke: var(--spotty-on-primary); }
     /* Selectie = extra ring */
-    .pin.actief { box-shadow: 0 0 0 3px var(--spotty-surface), 0 0 0 6px var(--spotty-focus); }
+    .pin.actief .pin-vorm { stroke: var(--spotty-focus); stroke-width: 3; }
     .leaflet-marker-icon:focus { outline: none; }
-    .leaflet-marker-icon:focus-visible .pin { box-shadow: 0 0 0 3px var(--spotty-surface), 0 0 0 6px var(--spotty-focus); }
+    .leaflet-marker-icon:focus-visible .pin-vorm { stroke: var(--spotty-focus); stroke-width: 3; }
 
     /* Kaartje */
     .leaflet-popup-content-wrapper {
@@ -321,13 +310,18 @@
 <body>
   <header>
     <h1 class="logo">
-      <!-- Samenstip (app-icoon, Brand guide richting 02) + woordmerk (richting 01) -->
-      <svg class="samenstip" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#7b3441"/><circle cx="26" cy="26" r="12" fill="#faf7ef"/><circle cx="44" cy="44" r="6.5" fill="#faf7ef"/></svg>
+      <img class="logo-pin" src="spotty-de-spot.svg" alt="" width="29" height="32">
       <span class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></span>
     </h1>
     <p>Kindvriendelijke plekken in Amsterdam</p>
   </header>
   <main id="kaart" aria-label="Kaart met plekken"></main>
+  <!-- Kleurfilter voor de kaart: water -> luchtblauw, parken -> zacht olijf, land -> vanille, tekst -> inkt -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="spotty-kaartkleuren" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0.8146 -0.0208 0.0118 0 0.1621  0.5422 0.0990 0.1586 0 0.1721  0.4631 -0.3594 0.6842 0 0.1477  0 0 0 1 0"/>
+    </filter>
+  </svg>
   <button type="button" class="knop knop-primair knop-filters" id="open-filters" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
     Filters <span class="teller" id="filter-teller" hidden></span>
