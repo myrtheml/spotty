@@ -131,6 +131,30 @@
       border-bottom-color: #e5dfd3;
     }
     .leaflet-bar a:hover { background: var(--spotty-bg); }
+    /* Mijn locatie: blauwe stip (vaste kaartconventie) */
+    .mijn-stip {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #2f6fd6; border: 3px solid #fff;
+      box-shadow: 0 0 0 1px rgba(45, 41, 38, .2), 0 2px 6px rgba(45, 41, 38, .3);
+    }
+    .knop-locatie {
+      width: 44px; height: 44px; display: grid; place-items: center;
+      background: var(--spotty-surface); color: var(--spotty-text);
+      border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control);
+      cursor: pointer; padding: 0;
+    }
+    .knop-locatie:hover { background: var(--spotty-bg); }
+    .knop-locatie svg { width: 22px; height: 22px; }
+    .knop-locatie.zoekt svg { opacity: .4; }
+    .melding {
+      position: absolute; z-index: 1000; left: 50%; bottom: calc(var(--spotty-space-4) + env(safe-area-inset-bottom));
+      transform: translateX(-50%); max-width: calc(100% - 2 * var(--spotty-space-4) - 60px);
+      background: var(--spotty-text); color: var(--spotty-surface);
+      font-size: var(--spotty-text-sm); font-weight: 500;
+      padding: var(--spotty-space-2) var(--spotty-space-4); border-radius: var(--spotty-radius-pill);
+      box-shadow: 0 4px 12px rgba(45, 41, 38, .2);
+    }
+    .melding[hidden] { display: none; }
     .leaflet-control-attribution { font-family: var(--spotty-font); font-size: 12px; background: rgba(250, 247, 239, .85) !important; }
 
     @media (prefers-reduced-motion: reduce) {
@@ -144,6 +168,7 @@
     <p>Kindvriendelijke plekken in Amsterdam</p>
   </header>
   <main id="kaart" aria-label="Kaart met plekken"></main>
+  <div class="melding" id="melding" role="status" hidden></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -172,8 +197,8 @@
     const icoonVoor = (soort) => ICONEN[soort] || ICONEN["Overig"];
     const FASES = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
 
-    // Kaart start op Amsterdam West
-    const kaart = L.map("kaart", { zoomControl: false }).setView([52.380, 4.862], 14);
+    // Kaart start op het centrum van Amsterdam; met toestemming springt hij naar jouw locatie
+    const kaart = L.map("kaart", { zoomControl: false }).setView([52.3728, 4.8936], 14);
     L.control.zoom({ position: "bottomright", zoomInTitle: "Inzoomen", zoomOutTitle: "Uitzoomen" }).addTo(kaart);
     // Kaarttegels van OpenStreetMap. Let op: open deze pagina via een webadres
     // (lokaal: http://localhost:8000, online: GitHub Pages), niet als los bestand (file://),
@@ -227,6 +252,92 @@
       marker.on("popupopen", () => marker.getElement()?.querySelector(".pin")?.classList.add("actief"));
       marker.on("popupclose", () => marker.getElement()?.querySelector(".pin")?.classList.remove("actief"));
     }
+
+    // ---- Mijn locatie ----
+    const meldingEl = document.getElementById("melding");
+    let meldingTimer;
+    function melding(tekst) {
+      meldingEl.textContent = tekst;
+      meldingEl.hidden = false;
+      clearTimeout(meldingTimer);
+      meldingTimer = setTimeout(() => { meldingEl.hidden = true; }, 5000);
+    }
+
+    let mijnPositie = null;   // [lat, lon] zodra bekend
+    let mijnStip = null;
+    let mijnCirkel = null;
+    let wachtOpCentreren = true; // eerste keer: kaart naar jou toe
+
+    const LocatieKnop = L.Control.extend({
+      options: { position: "bottomright" },
+      onAdd() {
+        const knop = L.DomUtil.create("button", "knop-locatie");
+        knop.type = "button";
+        knop.title = "Mijn locatie";
+        knop.setAttribute("aria-label", "Toon mijn locatie");
+        knop.innerHTML = svg('<circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/>');
+        L.DomEvent.disableClickPropagation(knop);
+        L.DomEvent.on(knop, "click", () => {
+          if (mijnPositie) {
+            kaart.setView(mijnPositie, Math.max(kaart.getZoom(), 15));
+          } else {
+            wachtOpCentreren = true;
+            startLocatie();
+          }
+        });
+        this.knop = knop;
+        return knop;
+      }
+    });
+    const locatieKnop = new LocatieKnop().addTo(kaart);
+
+    function opPositie(pos) {
+      const { latitude, longitude, accuracy } = pos.coords;
+      mijnPositie = [latitude, longitude];
+      locatieKnop.knop.classList.remove("zoekt");
+      if (!mijnStip) {
+        mijnCirkel = L.circle(mijnPositie, {
+          radius: accuracy, stroke: false, fillColor: "#2f6fd6", fillOpacity: .12, interactive: false
+        }).addTo(kaart);
+        mijnStip = L.marker(mijnPositie, {
+          icon: L.divIcon({ className: "", html: '<div class="mijn-stip"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+          keyboard: false, interactive: false, zIndexOffset: 1000
+        }).addTo(kaart);
+      } else {
+        mijnStip.setLatLng(mijnPositie);
+        mijnCirkel.setLatLng(mijnPositie).setRadius(accuracy);
+      }
+      if (wachtOpCentreren) {
+        wachtOpCentreren = false;
+        kaart.setView(mijnPositie, 15);
+      }
+    }
+
+    function opFout(fout) {
+      locatieKnop.knop.classList.remove("zoekt");
+      wachtOpCentreren = false;
+      if (mijnPositie && fout.code !== fout.PERMISSION_DENIED) return; // tijdelijke hapering, stip blijft staan
+      if (fout.code === fout.PERMISSION_DENIED) {
+        melding("Geen toegang tot je locatie. Je ziet het centrum van Amsterdam.");
+      } else {
+        melding("Je locatie is niet gevonden. Probeer het zo nog eens.");
+      }
+    }
+
+    let volgId = null;
+    function startLocatie() {
+      if (!("geolocation" in navigator)) {
+        melding("Je browser kan je locatie niet delen.");
+        return;
+      }
+      locatieKnop.knop.classList.add("zoekt");
+      if (volgId !== null) navigator.geolocation.clearWatch(volgId);
+      volgId = navigator.geolocation.watchPosition(opPositie, opFout, {
+        enableHighAccuracy: true, timeout: 15000, maximumAge: 30000
+      });
+    }
+
+    startLocatie();
   </script>
 </body>
 </html>
