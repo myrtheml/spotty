@@ -15,10 +15,10 @@ const SOORTEN = {
   // Minimale lijniconen (24 px grid, lijn 1,75 px). Pinkleur per type plek (app-mockup):
   // olijf = buiten & natuur, luchtblauw = water, vanille = binnen & eten. Spotty-tips: bessenrood.
   "speeltuin":       { label: "Speeltuin",       kleur: "olijf", icoon: svg('<path d="M5 20V6M9 20V6M5 10h4M5 14h4M9 6c4 0 5 5 7 9s2.5 5 4 5"/>') },
-  "kinderboerderij": { label: "Kinderboerderij", kleur: "olijf", icoon: svg('<path d="M4 20V10l8-6 8 6v10M10 20v-5h4v5"/>') },
+  "kinderboerderij": { label: "Kinderboerderij", kleur: "olijf", icoon: svg('<path d="M7.2 8.2 6 4.5l3.6 1.8M16.8 8.2 18 4.5l-3.6 1.8"/><circle cx="12" cy="13" r="7"/><ellipse cx="12" cy="15.5" rx="3" ry="2"/><path d="M11 15.5h0M13 15.5h0M9.2 11.2h0M14.8 11.2h0"/>') },
   "zwembad":         { label: "Zwembad",         kleur: "lucht", icoon: svg('<path d="M3 10c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2M3 16c2 0 2.5-2 4.5-2s2.5 2 4.5 2 2.5-2 4.5-2 2.5 2 4.5 2"/>') },
   "restaurant-cafe": { label: "Restaurant-café", kleur: "vanille", icoon: svg('<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2 2 0 0 1 0 4H16"/>') },
-  "binnenspeeltuin": { label: "Binnenspeeltuin", kleur: "vanille", icoon: svg('<path d="M4 11l8-6 8 6v9H4z"/><circle cx="12" cy="15" r="2"/>') },
+  "binnenspeeltuin": { label: "Binnenspeeltuin", kleur: "vanille", icoon: svg('<path d="M4 20V7h3v3h3V7h4v3h3V7h3v13z"/><path d="M10 20v-3.5a2 2 0 0 1 4 0V20"/>') },
   "overig":          { label: "Overig",          kleur: "vanille", icoon: svg('<circle cx="12" cy="12" r="3"/>') }
 };
 const soortVoor = (soort) => SOORTEN[soort] || SOORTEN["overig"];
@@ -29,11 +29,12 @@ const INFO = {
   buiten:   svg('<path d="M12 21v-6"/><path d="M12 3 6 13h12z"/>'),
   terras:   svg('<path d="M3 10h18L12 4z"/><path d="M12 10v11M8 21h8"/>'),
   water:    svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+  borrel:   svg('<path d="M8 3h8l-.4 5a3.6 3.6 0 0 1-7.2 0z"/><path d="M12 11.6V20M8.5 20h7"/>'),
   eten:     svg('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 7.5V13H17"/>'),
   route:    svg('<path d="M7 17 17 7M9 7h8v8"/>')
 };
 const FASES = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
-const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"]];
+const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"], ["borrel", "Borrel"]];
 const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" };
 
 // ---- Kaart ----
@@ -100,7 +101,7 @@ function kaartje(p) {
         <li>${p.binnen_buiten === "binnen" ? INFO.binnen : INFO.buiten}<span>${plek}</span></li>
         <li>${INFO.terras}<span>Terras: ${jaNee(p.terras)}</span></li>
         <li>${INFO.water}<span>Iets met water: ${jaNee(p.water)}</span></li>
-        <li>${INFO.eten}<span>Eten: ${eten(p)}</span></li>
+        <li>${p.borrel === true && !["ontbijt", "lunch", "diner"].some((k) => p[k] === true) ? INFO.borrel : INFO.eten}<span>Eten en drinken: ${eten(p)}</span></li>
       </ul>
       ${p.tip ? `<div class="tip"><b>Tip</b>${escape(p.tip)}</div>` : ""}
       ${p.bron === "osm" ? '<p class="bron">Bron: OpenStreetMap-bijdragers</p>' : ""}
@@ -143,7 +144,7 @@ function maakMarker(p) {
 
 // ---- Plekken ophalen uit Supabase ----
 // RLS zorgt dat alleen zichtbare plekken in actieve regio's terugkomen.
-const VELDEN = "id,naam,soort,regio,adres,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,tip,bron,maps_link";
+const VELDEN = "id,naam,soort,regio,adres,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,borrel,tip,bron,maps_link";
 
 async function laadPlekken() {
   try {
@@ -224,10 +225,11 @@ const FILTERS = [
     { id: "terras", label: "Terras", icoon: INFO.terras, test: (p) => p.terras === true },
     { id: "water", label: "Iets met water", icoon: INFO.water, test: (p) => p.water === true }
   ]},
-  { groep: "Eten", opties: [
+  { groep: "Eten en drinken", opties: [
     { id: "ontbijt", label: "Ontbijt", test: (p) => p.ontbijt === true },
     { id: "lunch", label: "Lunch", test: (p) => p.lunch === true },
-    { id: "diner", label: "Diner", test: (p) => p.diner === true }
+    { id: "diner", label: "Diner", test: (p) => p.diner === true },
+    { id: "borrel", label: "Borrelen", icoon: INFO.borrel, test: (p) => p.borrel === true }
   ]}
 ];
 const aan = new Set();
@@ -385,8 +387,8 @@ const jaNeeKeuze = (naam) => { const v = keuze(naam); return v === null ? null :
 function tipGegevens() {
   const f = tipForm.elements;
   const eten = f.geen_eten.checked
-    ? { ontbijt: false, lunch: false, diner: false }
-    : groepWaarden(["ontbijt", "lunch", "diner"]);
+    ? { ontbijt: false, lunch: false, diner: false, borrel: false }
+    : groepWaarden(["ontbijt", "lunch", "diner", "borrel"]);
   return {
     naam: f.naam.value.trim(),
     soort: keuze("soort"),

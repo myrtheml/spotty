@@ -53,7 +53,7 @@ RLS: bezoekers mogen alleen `select` waar `actief = true`. Er zijn geen insert-,
 | `baby`, `dreumes`, `peuter`, `kleuter` | ja/nee/onbekend | Leeg = onbekend |
 | `binnen_buiten` | keuzelijst | `binnen`, `buiten`, `beide` of leeg (onbekend) |
 | `terras`, `water` | ja/nee/onbekend | Leeg = onbekend |
-| `ontbijt`, `lunch`, `diner` | ja/nee/onbekend | Of je er voor die maaltijd terecht kunt. Leeg = onbekend |
+| `ontbijt`, `lunch`, `diner`, `borrel` | ja/nee/onbekend | Of je er voor die maaltijd of een borrel terecht kunt. Leeg = onbekend |
 | `tip` | tekst | Optioneel, max 500 tekens |
 | `bron` | keuzelijst | `eigen`, `tip-ouder`, `osm` |
 | `maps_link` | tekst | Optioneel; **alleen `https://`-links** naar Google Maps (`maps.app.goo.gl`, `goo.gl/maps`, `google.com/maps`, `maps.google.com`) |
@@ -65,7 +65,7 @@ RLS: bezoekers mogen alleen `select` waar `zichtbaar = true` **én** de regio ac
 
 ### `tips` (formulier "Spot toevoegen" in het filterpaneel)
 
-- Ouders doorlopen een stappenplan met dezelfde vragen als de filters (soort, leeftijd, binnen/buiten, terras, water, eten), zodat een tip direct filterbaar is als hij een plek wordt.
+- Ouders doorlopen een stappenplan met dezelfde vragen als de filters (soort, leeftijd, binnen/buiten, terras, water, eten en borrel), zodat een tip direct filterbaar is als hij een plek wordt.
 - Velden: dezelfde inhoudsvelden als `plekken`, behalve coördinaten, regio en bron. Verplicht: naam, soort, en een adres **of** een Google Maps-link.
 - Beheervelden: `verwerkt` (standaard nee), `notitie`, `ingestuurd_op`. Bezoekers kunnen die **niet** invullen (rechten per kolom).
 - RLS en rechten: bezoekers (`anon`) mogen alleen `insert`, en alleen in de inhoudsvelden. Er zijn geen select-, update- of delete-rechten.
