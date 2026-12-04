@@ -37,7 +37,7 @@ const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en bu
 const kaart = L.map("kaart", { zoomControl: false }).setView([52.3728, 4.8936], 14);
 L.control.zoom({ position: "bottomright", zoomInTitle: "Inzoomen", zoomOutTitle: "Uitzoomen" }).addTo(kaart);
 // Kaarttegels van OpenStreetMap. Open deze pagina via een webadres
-// (lokaal: http://localhost:8000, online: GitHub Pages), niet als los bestand (file://).
+// (lokaal: http://localhost:8000, online: Netlify), niet als los bestand (file://).
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
