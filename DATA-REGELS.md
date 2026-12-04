@@ -53,6 +53,7 @@ RLS: bezoekers mogen alleen `select` waar `actief = true`. Er zijn geen insert-,
 | `baby`, `dreumes`, `peuter`, `kleuter` | ja/nee/onbekend | Leeg = onbekend |
 | `binnen_buiten` | keuzelijst | `binnen`, `buiten`, `beide` of leeg (onbekend) |
 | `terras`, `water` | ja/nee/onbekend | Leeg = onbekend |
+| `ontbijt`, `lunch`, `diner` | ja/nee/onbekend | Of je er voor die maaltijd terecht kunt. Leeg = onbekend |
 | `tip` | tekst | Optioneel, max 500 tekens |
 | `bron` | keuzelijst | `eigen`, `tip-ouder`, `osm` |
 | `maps_link` | tekst | Optioneel; **alleen `https://`-links** naar Google Maps (`maps.app.goo.gl`, `goo.gl/maps`, `google.com/maps`, `maps.google.com`) |
@@ -62,13 +63,15 @@ RLS: bezoekers mogen alleen `select` waar `actief = true`. Er zijn geen insert-,
 
 RLS: bezoekers mogen alleen `select` waar `zichtbaar = true` **én** de regio actief is. Zo verdwijnen alle plekken van een regio in één keer als de beheerder die regio op niet-actief zet. Er zijn geen insert-, update- of delete-policies.
 
-### `tips` (komt bij de stap "Tip een plek")
+### `tips` (formulier "Spot toevoegen" in het filterpaneel)
 
-- Bevat dezelfde inhoudsvelden als `plekken`, plus `ingestuurd_op`. Er is **geen** `zichtbaar`-veld en er zijn geen beheervelden die de tipgever kan invullen.
-- RLS: bezoekers mogen alleen `insert`. Er zijn geen select-, update- of delete-policies.
+- Ouders doorlopen een stappenplan met dezelfde vragen als de filters (soort, leeftijd, binnen/buiten, terras, water, eten), zodat een tip direct filterbaar is als hij een plek wordt.
+- Velden: dezelfde inhoudsvelden als `plekken`, behalve coördinaten, regio en bron. Verplicht: naam, soort, en een adres **of** een Google Maps-link.
+- Beheervelden: `verwerkt` (standaard nee), `notitie`, `ingestuurd_op`. Bezoekers kunnen die **niet** invullen (rechten per kolom).
+- RLS en rechten: bezoekers (`anon`) mogen alleen `insert`, en alleen in de inhoudsvelden. Er zijn geen select-, update- of delete-rechten.
 - **Geen naam, e-mail of telefoonnummer** van de tipgever. Willen we later contact kunnen opnemen, dan passen we eerst deze regels aan (privacy).
-- Een tip wordt nooit automatisch een plek. De beheerder neemt hem handmatig over in `plekken`.
-- Tegen spam: lengtelimieten in de database. Komen er veel tips, dan voegen we een limiet per tijdseenheid of een captcha toe.
+- Een tip wordt nooit automatisch een plek. De beheerder neemt hem over in `plekken` (met coördinaten en `bron = tip-ouder`) en zet de tip op `verwerkt`.
+- Tegen spam: lengtelimieten in de database en een onzichtbaar lokveld in het formulier. Komen er veel spamtips, dan voegen we een limiet per tijdseenheid of een captcha toe.
 
 ## 4. Invoer en weergave
 

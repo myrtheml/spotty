@@ -27,9 +27,11 @@ const INFO = {
   buiten:   svg('<path d="M12 21v-6"/><path d="M12 3 6 13h12z"/>'),
   terras:   svg('<path d="M3 10h18L12 4z"/><path d="M12 10v11M8 21h8"/>'),
   water:    svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+  eten:     svg('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 7.5V13H17"/>'),
   route:    svg('<path d="M7 17 17 7M9 7h8v8"/>')
 };
 const FASES = [["baby", "Baby"], ["dreumes", "Dreumes"], ["peuter", "Peuter"], ["kleuter", "Kleuter"]];
+const MAALTIJDEN = [["ontbijt", "Ontbijt"], ["lunch", "Lunch"], ["diner", "Diner"]];
 const BINNEN_BUITEN = { binnen: "Binnen", buiten: "Buiten", beide: "Binnen en buiten" };
 
 // ---- Kaart ----
@@ -81,6 +83,11 @@ function kaartje(p) {
   const fases = FASES.filter(([k]) => p[k] === true).map(([, n]) => n).join(", ") || "Onbekend";
   const jaNee = (v) => v === true ? "ja" : v === false ? '<span class="nee">nee</span>' : '<span class="nee">onbekend</span>';
   const plek = BINNEN_BUITEN[p.binnen_buiten] || '<span class="nee">Onbekend</span>';
+  const eten = (p) => {
+    const ja = MAALTIJDEN.filter(([k]) => p[k] === true).map(([, n]) => n.toLowerCase());
+    if (ja.length) return ja.join(", ");
+    return MAALTIJDEN.every(([k]) => p[k] === false) ? '<span class="nee">nee</span>' : '<span class="nee">onbekend</span>';
+  };
   return `
     <div class="kaartje">
       ${p.bron === "eigen" ? '<div class="label-tip">Spotty-tip</div>' : ""}
@@ -91,6 +98,7 @@ function kaartje(p) {
         <li>${p.binnen_buiten === "binnen" ? INFO.binnen : INFO.buiten}<span>${plek}</span></li>
         <li>${INFO.terras}<span>Terras: ${jaNee(p.terras)}</span></li>
         <li>${INFO.water}<span>Iets met water: ${jaNee(p.water)}</span></li>
+        <li>${INFO.eten}<span>Eten: ${eten(p)}</span></li>
       </ul>
       ${p.tip ? `<div class="tip"><b>Tip</b>${escape(p.tip)}</div>` : ""}
       ${p.bron === "osm" ? '<p class="bron">Bron: OpenStreetMap-bijdragers</p>' : ""}
@@ -98,9 +106,12 @@ function kaartje(p) {
     </div>`;
 }
 
-function zetOpKaart(p) {
+const plekkenLaag = L.layerGroup().addTo(kaart);
+let allePlekken = []; // { plek, marker }
+
+function maakMarker(p) {
   const lat = Number(p.lat), lon = Number(p.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return; // kapotte coördinaten overslaan
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null; // kapotte coördinaten overslaan
   const icoon = L.divIcon({
     className: "",
     html: `<div class="pin-vlak"><div class="pin ${p.bron === "eigen" ? "eigen" : ""}">${soortVoor(p.soort).icoon}</div></div>`,
@@ -109,16 +120,16 @@ function zetOpKaart(p) {
     popupAnchor: [0, -40]
   });
   const marker = L.marker([lat, lon], { icon: icoon, title: String(p.naam ?? ""), alt: String(p.naam ?? "") })
-    .addTo(kaart)
     .bindPopup(kaartje({ ...p, lat, lon }));
   // Selectie = extra ring rond de pin
   marker.on("popupopen", () => marker.getElement()?.querySelector(".pin")?.classList.add("actief"));
   marker.on("popupclose", () => marker.getElement()?.querySelector(".pin")?.classList.remove("actief"));
+  return marker;
 }
 
 // ---- Plekken ophalen uit Supabase ----
 // RLS zorgt dat alleen zichtbare plekken in actieve regio's terugkomen.
-const VELDEN = "id,naam,soort,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,tip,bron,maps_link";
+const VELDEN = "id,naam,soort,lat,lon,baby,dreumes,peuter,kleuter,binnen_buiten,terras,water,ontbijt,lunch,diner,tip,bron,maps_link";
 
 async function laadPlekken() {
   try {
@@ -127,13 +138,250 @@ async function laadPlekken() {
     });
     if (!antwoord.ok) throw new Error(`HTTP ${antwoord.status}`);
     const plekken = await antwoord.json();
-    plekken.forEach(zetOpKaart);
+    allePlekken = plekken.map((plek) => ({ plek, marker: maakMarker(plek) })).filter((x) => x.marker);
+    pasFiltersToe();
   } catch (fout) {
     console.error("Plekken laden mislukt:", fout);
     melding("De plekken konden niet worden geladen. Probeer het zo nog eens.", 8000);
   }
 }
 
+// ---- Filters ----
+// Een plek moet aan ÁLLE aangezette filters voldoen (PLAN.md).
+// "Onbekend" telt niet als ja: zo'n plek verdwijnt bij een aangezet filter.
+const FILTERS = [
+  { groep: "Leeftijd", opties: [
+    { id: "baby", label: "Baby", test: (p) => p.baby === true },
+    { id: "dreumes", label: "Dreumes", test: (p) => p.dreumes === true },
+    { id: "peuter", label: "Peuter", test: (p) => p.peuter === true },
+    { id: "kleuter", label: "Kleuter", test: (p) => p.kleuter === true }
+  ]},
+  { groep: "Binnen of buiten", opties: [
+    { id: "binnen", label: "Binnen", icoon: INFO.binnen, test: (p) => p.binnen_buiten === "binnen" || p.binnen_buiten === "beide" },
+    { id: "buiten", label: "Buiten", icoon: INFO.buiten, test: (p) => p.binnen_buiten === "buiten" || p.binnen_buiten === "beide" }
+  ]},
+  { groep: "Voor jou en je kind", opties: [
+    { id: "terras", label: "Terras", icoon: INFO.terras, test: (p) => p.terras === true },
+    { id: "water", label: "Iets met water", icoon: INFO.water, test: (p) => p.water === true }
+  ]},
+  { groep: "Eten", opties: [
+    { id: "ontbijt", label: "Ontbijt", test: (p) => p.ontbijt === true },
+    { id: "lunch", label: "Lunch", test: (p) => p.lunch === true },
+    { id: "diner", label: "Diner", test: (p) => p.diner === true }
+  ]}
+];
+const ALLE_OPTIES = FILTERS.flatMap((g) => g.opties);
+const aan = new Set();
+
+const filterPaneel = document.getElementById("filter-paneel");
+const filterGroepen = document.getElementById("filter-groepen");
+const filterTeller = document.getElementById("filter-teller");
+const toonKnop = document.getElementById("toon-plekken");
+
+function bouwFilterPaneel() {
+  filterGroepen.innerHTML = FILTERS.map((g, i) => `
+    <fieldset class="groep">
+      <legend>${escape(g.groep)}</legend>
+      <div class="chips">
+        ${g.opties.map((o) => `<button type="button" class="chip" data-filter="${o.id}" aria-pressed="false">${o.icoon || ""}${escape(o.label)}</button>`).join("")}
+      </div>
+    </fieldset>`).join("") + `
+    <div class="spot-toevoegen">
+      <p><b>Mis je een plek?</b>Tip hem aan andere ouders.</p>
+      <button type="button" class="knop knop-primair" id="open-tip">Spot toevoegen</button>
+    </div>`;
+  filterGroepen.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-filter]");
+    if (!chip) return;
+    const id = chip.dataset.filter;
+    aan.has(id) ? aan.delete(id) : aan.add(id);
+    chip.setAttribute("aria-pressed", String(aan.has(id)));
+    pasFiltersToe();
+  });
+  document.getElementById("open-tip").addEventListener("click", () => {
+    filterPaneel.close();
+    openTip();
+  });
+}
+
+function voldoet(p) {
+  return ALLE_OPTIES.every((o) => !aan.has(o.id) || o.test(p));
+}
+
+function pasFiltersToe() {
+  let zichtbaar = 0;
+  for (const { plek, marker } of allePlekken) {
+    if (voldoet(plek)) {
+      zichtbaar++;
+      if (!plekkenLaag.hasLayer(marker)) plekkenLaag.addLayer(marker);
+    } else if (plekkenLaag.hasLayer(marker)) {
+      plekkenLaag.removeLayer(marker);
+    }
+  }
+  filterTeller.textContent = aan.size;
+  filterTeller.hidden = aan.size === 0;
+  document.getElementById("open-filters").setAttribute("aria-label", aan.size ? `Filters, ${aan.size} aan` : "Filters");
+  toonKnop.textContent = zichtbaar === 1 ? "Toon 1 plek" : `Toon ${zichtbaar} plekken`;
+  toonKnop.disabled = zichtbaar === 0;
+  return zichtbaar;
+}
+
+document.getElementById("open-filters").addEventListener("click", () => filterPaneel.showModal());
+document.getElementById("wis-filters").addEventListener("click", () => {
+  aan.clear();
+  filterGroepen.querySelectorAll("[data-filter]").forEach((c) => c.setAttribute("aria-pressed", "false"));
+  pasFiltersToe();
+});
+toonKnop.addEventListener("click", () => filterPaneel.close());
+filterPaneel.addEventListener("close", () => {
+  if (allePlekken.length && pasFiltersToe() === 0) melding("Geen plekken gevonden, probeer minder filters.", 6000);
+});
+
+// Sluitknoppen en tikken op de achtergrond sluiten een paneel
+for (const paneel of document.querySelectorAll("dialog.paneel")) {
+  paneel.querySelector("[data-sluit]").addEventListener("click", () => paneel.close());
+  paneel.addEventListener("click", (e) => { if (e.target === paneel) paneel.close(); });
+}
+
+// ---- Spot toevoegen (stappenplan voor ouders) ----
+// De vragen zijn dezelfde als de filters, zodat elke tip direct filterbaar is.
+// Tips komen in de tabel "tips" en zijn pas zichtbaar na goedkeuring (DATA-REGELS.md).
+const tipPaneel = document.getElementById("tip-paneel");
+const tipForm = document.getElementById("tip-formulier");
+const tipStappen = [...tipForm.querySelectorAll(".stap")];
+const tipFout = document.getElementById("tip-fout");
+const tipTerug = document.getElementById("tip-terug");
+const tipVerder = document.getElementById("tip-verder");
+const tipVoet = document.getElementById("tip-voet");
+let tipStap = 0;
+
+document.getElementById("tip-soorten").innerHTML = Object.entries(SOORTEN).map(([waarde, s]) =>
+  `<label class="chip"><input type="radio" name="soort" value="${waarde}">${s.icoon}${escape(s.label)}</label>`).join("");
+
+const tipTekst = document.getElementById("tip-tekst");
+tipTekst.addEventListener("input", () => {
+  document.getElementById("tip-teller").textContent = `${tipTekst.value.length} / 500`;
+});
+
+// "Geen eten" sluit ontbijt/lunch/diner uit en andersom
+tipForm.addEventListener("change", (e) => {
+  if (e.target.name === "geen_eten" && e.target.checked) MAALTIJDEN.forEach(([k]) => { tipForm.elements[k].checked = false; });
+  if (MAALTIJDEN.some(([k]) => k === e.target.name) && e.target.checked) tipForm.elements.geen_eten.checked = false;
+});
+
+function toonTipStap(i) {
+  tipStap = i;
+  tipStappen.forEach((s, n) => { s.hidden = n !== i; });
+  document.getElementById("tip-voortgang").textContent = `Stap ${i + 1} van ${tipStappen.length}`;
+  document.getElementById("tip-balk").style.width = `${((i + 1) / tipStappen.length) * 100}%`;
+  tipTerug.style.visibility = i === 0 ? "hidden" : "visible";
+  tipVerder.textContent = i === tipStappen.length - 1 ? "Versturen" : "Volgende";
+  tipFout.textContent = "";
+  tipStappen[i].querySelector("input, textarea")?.focus({ preventScroll: true });
+}
+
+function openTip() {
+  tipForm.reset();
+  tipTekst.dispatchEvent(new Event("input"));
+  tipStappen.forEach((s) => s.querySelectorAll("input,textarea").forEach((el) => el.disabled = false));
+  document.getElementById("tip-bedankt").hidden = true;
+  document.getElementById("tip-voortgang").hidden = false;
+  tipForm.querySelector(".balk").hidden = false;
+  tipVoet.hidden = false;
+  tipVerder.disabled = false;
+  tipPaneel.showModal();
+  toonTipStap(0);
+}
+
+const GOOGLE_MAPS_LINK = /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.(com|nl)\/maps([/?]|$)|maps\.google\.(com|nl)([/?]|$))[^\s<>"'`]*$/;
+
+function controleerStap(i) {
+  const f = tipForm.elements;
+  if (i === 0) {
+    if (!f.naam.value.trim()) return "Vul de naam van de plek in.";
+    if (!tipForm.querySelector('input[name="soort"]:checked')) return "Kies wat voor plek het is.";
+  }
+  if (i === 1) {
+    const adres = f.adres.value.trim(), link = f.maps_link.value.trim();
+    if (!adres && !link) return "Vul een adres of een Google Maps-link in.";
+    if (link && !GOOGLE_MAPS_LINK.test(link)) return "Dit lijkt geen Google Maps-link. Kopieer de link via Delen in Google Maps, of laat het veld leeg.";
+  }
+  return "";
+}
+
+// Ja/nee/weet-niet uit het formulier halen; niets aangevinkt in een groep = onbekend (null)
+function groepWaarden(namen) {
+  const gekozen = namen.filter((n) => tipForm.elements[n].checked);
+  return Object.fromEntries(namen.map((n) => [n, gekozen.length ? tipForm.elements[n].checked : null]));
+}
+const keuze = (naam) => {
+  const v = tipForm.querySelector(`input[name="${naam}"]:checked`)?.value ?? "";
+  return v === "" ? null : v;
+};
+const jaNeeKeuze = (naam) => { const v = keuze(naam); return v === null ? null : v === "true"; };
+
+function tipGegevens() {
+  const f = tipForm.elements;
+  const eten = f.geen_eten.checked
+    ? { ontbijt: false, lunch: false, diner: false }
+    : groepWaarden(["ontbijt", "lunch", "diner"]);
+  return {
+    naam: f.naam.value.trim(),
+    soort: keuze("soort"),
+    adres: f.adres.value.trim() || null,
+    maps_link: f.maps_link.value.trim() || null,
+    ...groepWaarden(["baby", "dreumes", "peuter", "kleuter"]),
+    binnen_buiten: keuze("binnen_buiten"),
+    terras: jaNeeKeuze("terras"),
+    water: jaNeeKeuze("water"),
+    ...eten,
+    tip: f.tip.value.trim() || null
+  };
+}
+
+async function verstuurTip() {
+  // Spambot heeft het onzichtbare veld ingevuld: doe alsof het gelukt is
+  if (tipForm.elements.website.value) return toonBedankt();
+  tipVerder.disabled = true;
+  tipVerder.textContent = "Versturen…";
+  try {
+    const antwoord = await fetch(`${SUPABASE_URL}/rest/v1/tips`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify(tipGegevens())
+    });
+    if (!antwoord.ok) throw new Error(`HTTP ${antwoord.status}`);
+    toonBedankt();
+  } catch (fout) {
+    console.error("Tip versturen mislukt:", fout);
+    tipFout.textContent = "Versturen lukte niet. Controleer je gegevens en probeer het nog eens.";
+    tipVerder.disabled = false;
+    tipVerder.textContent = "Versturen";
+  }
+}
+
+function toonBedankt() {
+  tipStappen.forEach((s) => { s.hidden = true; });
+  document.getElementById("tip-voortgang").hidden = true;
+  tipForm.querySelector(".balk").hidden = true;
+  document.getElementById("tip-bedankt").hidden = false;
+  tipVoet.hidden = true;
+}
+
+tipVerder.addEventListener("click", () => {
+  const fout = controleerStap(tipStap);
+  if (fout) { tipFout.textContent = fout; return; }
+  if (tipStap < tipStappen.length - 1) toonTipStap(tipStap + 1);
+  else verstuurTip();
+});
+tipTerug.addEventListener("click", () => { if (tipStap > 0) toonTipStap(tipStap - 1); });
+tipForm.addEventListener("submit", (e) => { e.preventDefault(); tipVerder.click(); });
+
+bouwFilterPaneel();
 laadPlekken();
 
 // ---- Mijn locatie ----

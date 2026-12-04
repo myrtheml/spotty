@@ -161,6 +161,109 @@
     .melding[hidden] { display: none; }
     .leaflet-control-attribution { font-family: var(--spotty-font); font-size: 12px; background: rgba(250, 247, 239, .85) !important; }
 
+    /* ---- Knoppen ---- */
+    .knop {
+      display: inline-flex; align-items: center; justify-content: center; gap: var(--spotty-space-2);
+      min-height: var(--spotty-control-height); padding: 0 var(--spotty-space-4);
+      font: 600 var(--spotty-text-base) var(--spotty-font);
+      border-radius: var(--spotty-radius-control); cursor: pointer;
+      transition: background-color var(--spotty-motion) ease-out;
+    }
+    .knop svg { width: 18px; height: 18px; }
+    .knop-primair { background: var(--spotty-primary); color: var(--spotty-on-primary); border: 0; }
+    .knop-primair:hover { background: var(--spotty-primary-hover); }
+    .knop-rustig { background: var(--spotty-surface); color: var(--spotty-text); border: 1px solid var(--spotty-border); }
+    .knop-rustig:hover { background: var(--spotty-bg); }
+    .knop-tekst { background: none; border: 0; color: var(--spotty-text); text-decoration: underline; padding: 0 var(--spotty-space-2); }
+    .knop[disabled] { opacity: .5; cursor: not-allowed; }
+
+    /* Filterknop in de kop */
+    .knop-filters { margin-left: auto; align-self: center; }
+    .teller {
+      min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-primary); color: var(--spotty-on-primary);
+      font-size: 13px; font-weight: 700; display: inline-grid; place-items: center;
+    }
+    .teller[hidden] { display: none; }
+
+    /* ---- Paneel van onderen (dialog) ---- */
+    dialog.paneel {
+      margin: auto auto 0; width: 100%; max-width: 560px; max-height: 88vh;
+      padding: 0; border: 0; border-radius: 20px 20px 0 0;
+      background: var(--spotty-surface); color: var(--spotty-text);
+      box-shadow: 0 -8px 32px rgba(45, 41, 38, .2);
+      display: none; flex-direction: column;
+    }
+    dialog.paneel[open] { display: flex; }
+    dialog.paneel::backdrop { background: rgba(45, 41, 38, .35); }
+    @media (min-width: 768px) { dialog.paneel { margin: auto; border-radius: var(--spotty-radius-card); } }
+    .paneel-kop {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--spotty-space-3) var(--spotty-space-2) var(--spotty-space-3) var(--spotty-space-4);
+      border-bottom: 1px solid #e5dfd3;
+    }
+    .paneel-kop h2 { margin: 0; font-size: var(--spotty-text-lg); font-weight: 700; }
+    .sluit {
+      width: 44px; height: 44px; border: 0; background: none; cursor: pointer;
+      font: 400 26px/1 var(--spotty-font); color: var(--spotty-text-muted); border-radius: var(--spotty-radius-control);
+    }
+    .sluit:hover { color: var(--spotty-text); }
+    .paneel-inhoud { padding: var(--spotty-space-4); overflow-y: auto; flex: 1; }
+    .paneel-voet {
+      display: flex; gap: var(--spotty-space-3); justify-content: space-between; align-items: center;
+      padding: var(--spotty-space-3) var(--spotty-space-4) calc(var(--spotty-space-3) + env(safe-area-inset-bottom));
+      border-top: 1px solid #e5dfd3;
+    }
+    .paneel-voet .knop-primair { flex: 1; }
+
+    /* Groepen en keuzechips */
+    .groep { border: 0; margin: 0 0 var(--spotty-space-4); padding: 0; }
+    .groep legend, .vraag { padding: 0; margin-bottom: var(--spotty-space-2); font-weight: 600; font-size: var(--spotty-text-base); }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--spotty-space-2); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--spotty-space-3);
+      border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-pill);
+      background: var(--spotty-surface); color: var(--spotty-text);
+      font: 500 var(--spotty-text-sm) var(--spotty-font); cursor: pointer;
+    }
+    .chip svg { width: 18px; height: 18px; }
+    .chip[aria-pressed="true"], .chip:has(input:checked) {
+      background: var(--spotty-primary); border-color: var(--spotty-primary); color: var(--spotty-on-primary);
+    }
+    .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .chip:has(input:focus-visible) { outline: 3px solid var(--spotty-focus); outline-offset: 3px; }
+
+    .spot-toevoegen {
+      margin-top: var(--spotty-space-2); padding: var(--spotty-space-4);
+      background: var(--spotty-bg); border-radius: var(--spotty-radius-card);
+      display: flex; align-items: center; justify-content: space-between; gap: var(--spotty-space-3); flex-wrap: wrap;
+    }
+    .spot-toevoegen p { margin: 0; font-size: var(--spotty-text-sm); }
+    .spot-toevoegen b { display: block; font-size: var(--spotty-text-base); }
+
+    /* Stappenplan "Spot toevoegen" */
+    .voortgang { font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); margin: 0 0 var(--spotty-space-1); }
+    .balk { height: 4px; background: #e5dfd3; border-radius: 2px; margin-bottom: var(--spotty-space-4); overflow: hidden; }
+    .balk span { display: block; height: 100%; background: var(--spotty-primary); transition: width var(--spotty-motion) ease-out; }
+    .stap[hidden] { display: none; }
+    .stap h3 { margin: 0 0 var(--spotty-space-1); font-size: var(--spotty-text-lg); }
+    .stap .uitleg { margin: 0 0 var(--spotty-space-3); font-size: var(--spotty-text-sm); color: var(--spotty-text-muted); }
+    .veld { display: block; margin-bottom: var(--spotty-space-3); }
+    .veld span { display: block; font-weight: 600; font-size: var(--spotty-text-sm); margin-bottom: 4px; }
+    .veld input, .veld textarea {
+      width: 100%; min-height: var(--spotty-control-height); padding: var(--spotty-space-2) var(--spotty-space-3);
+      font: 400 16px var(--spotty-font); color: var(--spotty-text);
+      background: var(--spotty-surface); border: 1px solid var(--spotty-border); border-radius: var(--spotty-radius-control);
+    }
+    .veld textarea { min-height: 110px; resize: vertical; }
+    .veld input:focus-visible, .veld textarea:focus-visible { outline: 3px solid var(--spotty-focus); outline-offset: 1px; }
+    .teken-teller { display: block; text-align: right; font-size: 12px; color: var(--spotty-text-muted); }
+    .fout { color: #b3261e; font-size: var(--spotty-text-sm); font-weight: 500; margin: var(--spotty-space-2) 0 0; }
+    .fout:empty { display: none; }
+    .honing { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .bedankt { text-align: center; padding: var(--spotty-space-6) var(--spotty-space-2); }
+    .bedankt h3 { font-size: var(--spotty-text-lg); margin: 0 0 var(--spotty-space-2); }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
@@ -170,9 +273,130 @@
   <header>
     <h1 class="woordmerk" aria-label="Spotty">spotty<span class="punt">.</span></h1>
     <p>Kindvriendelijke plekken in Amsterdam</p>
+    <button type="button" class="knop knop-rustig knop-filters" id="open-filters" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      Filters <span class="teller" id="filter-teller" hidden></span>
+    </button>
   </header>
   <main id="kaart" aria-label="Kaart met plekken"></main>
   <div class="melding" id="melding" role="status" hidden></div>
+
+  <!-- Filterpaneel -->
+  <dialog class="paneel" id="filter-paneel" aria-labelledby="filter-titel">
+    <div class="paneel-kop">
+      <h2 id="filter-titel">Filters</h2>
+      <button type="button" class="sluit" data-sluit aria-label="Sluiten">&times;</button>
+    </div>
+    <div class="paneel-inhoud" id="filter-groepen"><!-- gevuld door app.js --></div>
+    <div class="paneel-voet">
+      <button type="button" class="knop knop-tekst" id="wis-filters">Wis alles</button>
+      <button type="button" class="knop knop-primair" id="toon-plekken">Toon plekken</button>
+    </div>
+  </dialog>
+
+  <!-- Spot toevoegen: stappenplan voor ouders -->
+  <dialog class="paneel" id="tip-paneel" aria-labelledby="tip-titel">
+    <div class="paneel-kop">
+      <h2 id="tip-titel">Spot toevoegen</h2>
+      <button type="button" class="sluit" data-sluit aria-label="Sluiten">&times;</button>
+    </div>
+    <form id="tip-formulier" class="paneel-inhoud" novalidate>
+      <p class="voortgang" id="tip-voortgang" aria-live="polite"></p>
+      <div class="balk" aria-hidden="true"><span id="tip-balk"></span></div>
+
+      <section class="stap" data-stap="1">
+        <h3>Welke plek wil je tippen?</h3>
+        <p class="uitleg">Zoals ouders de plek kennen.</p>
+        <label class="veld"><span>Naam van de plek</span>
+          <input name="naam" maxlength="120" autocomplete="off" required></label>
+        <fieldset class="groep"><legend>Wat voor plek is het?</legend>
+          <div class="chips" id="tip-soorten"><!-- gevuld door app.js --></div>
+        </fieldset>
+      </section>
+
+      <section class="stap" data-stap="2" hidden>
+        <h3>Waar is het?</h3>
+        <p class="uitleg">Vul een adres in, of plak de deellink uit Google Maps (Delen &rarr; Link kopi&euml;ren). E&eacute;n van de twee is genoeg.</p>
+        <label class="veld"><span>Adres of herkenningspunt</span>
+          <input name="adres" maxlength="200" autocomplete="off"></label>
+        <label class="veld"><span>Google Maps-link</span>
+          <input name="maps_link" type="url" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/..." autocomplete="off"></label>
+      </section>
+
+      <section class="stap" data-stap="3" hidden>
+        <h3>Voor welke leeftijd is het fijn?</h3>
+        <p class="uitleg">Kies alles wat past. Weet je het niet? Sla deze stap gewoon over.</p>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="baby">Baby</label>
+          <label class="chip"><input type="checkbox" name="dreumes">Dreumes</label>
+          <label class="chip"><input type="checkbox" name="peuter">Peuter</label>
+          <label class="chip"><input type="checkbox" name="kleuter">Kleuter</label>
+        </div>
+      </section>
+
+      <section class="stap" data-stap="4" hidden>
+        <h3>Binnen of buiten?</h3>
+        <p class="uitleg">Handig voor een regenachtige dag.</p>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="binnen_buiten" value="binnen">Binnen</label>
+          <label class="chip"><input type="radio" name="binnen_buiten" value="buiten">Buiten</label>
+          <label class="chip"><input type="radio" name="binnen_buiten" value="beide">Allebei</label>
+          <label class="chip"><input type="radio" name="binnen_buiten" value="" checked>Weet ik niet</label>
+        </div>
+      </section>
+
+      <section class="stap" data-stap="5" hidden>
+        <h3>Wat is er voor jou als ouder?</h3>
+        <fieldset class="groep"><legend>Is er een terras om iets te drinken terwijl je kind speelt?</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="terras" value="true">Ja</label>
+            <label class="chip"><input type="radio" name="terras" value="false">Nee</label>
+            <label class="chip"><input type="radio" name="terras" value="" checked>Weet ik niet</label>
+          </div>
+        </fieldset>
+        <fieldset class="groep"><legend>Is er iets met water? (waterspeelplek, pomp, pierenbad)</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="water" value="true">Ja</label>
+            <label class="chip"><input type="radio" name="water" value="false">Nee</label>
+            <label class="chip"><input type="radio" name="water" value="" checked>Weet ik niet</label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="stap" data-stap="6" hidden>
+        <h3>Kun je er eten?</h3>
+        <p class="uitleg">Kies alles wat kan. Weet je het niet? Sla deze stap over.</p>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" name="ontbijt">Ontbijt</label>
+          <label class="chip"><input type="checkbox" name="lunch">Lunch</label>
+          <label class="chip"><input type="checkbox" name="diner">Diner</label>
+          <label class="chip"><input type="checkbox" name="geen_eten">Geen eten</label>
+        </div>
+      </section>
+
+      <section class="stap" data-stap="7" hidden>
+        <h3>Jouw tip voor andere ouders</h3>
+        <p class="uitleg">Optioneel. Bijvoorbeeld: "Rustig op dinsdagochtend, kinderhoekje achterin."</p>
+        <label class="veld"><span>Tip</span>
+          <textarea name="tip" maxlength="500" id="tip-tekst"></textarea>
+          <small class="teken-teller" id="tip-teller">0 / 500</small></label>
+        <!-- Valkuil voor spambots: mensen zien dit veld niet -->
+        <label class="honing" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="uitleg">We bekijken elke tip voordat hij op de kaart komt. We vragen geen naam of e-mail.</p>
+      </section>
+
+      <section class="bedankt" id="tip-bedankt" hidden>
+        <h3>Dank je wel!</h3>
+        <p>We bekijken je tip en zetten de plek daarna op de kaart.</p>
+      </section>
+
+      <p class="fout" id="tip-fout" role="alert"></p>
+    </form>
+    <div class="paneel-voet" id="tip-voet">
+      <button type="button" class="knop knop-rustig" id="tip-terug">Terug</button>
+      <button type="button" class="knop knop-primair" id="tip-verder">Volgende</button>
+    </div>
+  </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
