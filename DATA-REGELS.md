@@ -81,7 +81,7 @@ RLS: bezoekers mogen alleen `select` waar `zichtbaar = true` **én** de regio ac
 - Beheervelden: `verwerkt` (standaard nee), `notitie`, `ingestuurd_op`. Bezoekers kunnen die **niet** invullen (rechten per kolom).
 - RLS en rechten: bezoekers (`anon`) mogen alleen `insert`, en alleen in de inhoudsvelden. Er zijn geen select-, update- of delete-rechten. De beheerder mag tips lezen, `verwerkt` en `notitie` wijzigen, en tips verwijderen (spam).
 - **Geen naam, e-mail of telefoonnummer** van de tipgever. Willen we later contact kunnen opnemen, dan passen we eerst deze regels aan (privacy).
-- Een tip wordt nooit automatisch een plek. De beheerder kiest op de beheerpagina de plek op de kaart en keurt goed: de functie `keur_tip_goed` maakt dan in één keer een plek (`bron = tip-ouder`, zichtbaar) en zet de tip op `verwerkt`. Afwijzen = `verwerkt` op ja met een notitie. Die functie draait met de rechten van de ingelogde gebruiker, dus RLS geldt gewoon.
+- Een tip wordt nooit automatisch een plek. Op de beheerpagina ziet de beheerder de tip als ingevuld formulier, verbetert wat nodig is (bijvoorbeeld een omschrijving in het adresveld) en kiest de plek op de kaart. Bij goedkeuren maakt de pagina een plek met die gecontroleerde gegevens (`bron = tip-ouder`) en zet de tip op `verwerkt`. Afwijzen = `verwerkt` op ja met een notitie. Alles met de rechten van de ingelogde beheerder, dus RLS geldt gewoon. (De databasefunctie `keur_tip_goed` bestaat nog maar wordt niet meer gebruikt.)
 - Tegen spam: lengtelimieten in de database en een onzichtbaar lokveld in het formulier. Komen er veel spamtips, dan voegen we een limiet per tijdseenheid of een captcha toe.
 
 ## 4. Invoer en weergave

@@ -248,11 +248,11 @@ function openVenster({ plek, tip }) {
   positie = null;
   const bron = plek || tip || {};
   $("plek-venster-titel").textContent = plek ? "Plek bewerken" : tip ? `Tip goedkeuren: ${tip.naam}` : "Nieuwe plek";
-  // Bij een tip neemt de database de inhoud over uit de tip; hier kies je alleen regio en locatie.
-  $("plek-velden").hidden = modus.soort === "tip";
+  // Bij een tip is het formulier ingevuld met wat de ouder stuurde; de beheerder controleert en verbetert.
+  $("tip-uitleg").hidden = modus.soort !== "tip";
   $("plek-opslaan").textContent = modus.soort === "tip" ? "Goedkeuren en op de kaart zetten" : "Opslaan";
   const f = form.elements;
-  if (modus.soort !== "tip") {
+  {
     f.naam.value = bron.naam || "";
     f.soort.value = bron.soort || "speeltuin";
     f.binnen_buiten.value = bron.binnen_buiten || "";
@@ -341,7 +341,7 @@ function toonTreffers(treffers, { vulAdres = false } = {}) {
   const kies = (t) => {
     zetPositie(L.latLng(t.lat, t.lon), true);
     $("positie-tekst").textContent = `Pin gezet op ${t.naam}. Klopt het niet? Sleep de pin of kies een andere treffer.`;
-    if (vulAdres && modus.soort !== "tip" && !form.elements.adres.value.trim()) form.elements.adres.value = t.naam.slice(0, 200);
+    if (vulAdres && !form.elements.adres.value.trim()) form.elements.adres.value = t.naam.slice(0, 200);
   };
   kies(treffers[0]);
   const rest = treffers.slice(1);
@@ -381,21 +381,13 @@ form.addEventListener("submit", async (e) => {
   const f = form.elements;
   const fout = $("plek-fout");
   fout.textContent = "";
-  if (!positie && modus.soort !== "tip" && f.adres.value.trim().length >= 4) {
+  if (!positie && f.adres.value.trim().length >= 4) {
     try { toonTreffers(await geocode(f.adres.value.trim())); } catch (err) { console.error(err); }
   }
   if (!positie) { fout.textContent = "Vul een adres (of postcode + huisnummer) in, of tik de plek aan op de kaart."; return; }
   const opslaan = $("plek-opslaan");
   opslaan.disabled = true;
   try {
-    if (modus.soort === "tip") {
-      const { error } = await sb.rpc("keur_tip_goed", { p_tip: modus.id, p_lat: positie.lat, p_lon: positie.lon, p_regio: f.regio.value });
-      if (error) throw error;
-      melding("Goedgekeurd. De plek staat op de kaart.");
-      venster.close();
-      await Promise.all([laadTips(), laadPlekken()]);
-      return;
-    }
     const naam = f.naam.value.trim();
     if (!naam) { fout.textContent = "Vul een naam in."; return; }
     const link = f.maps_link.value.trim();
@@ -407,6 +399,18 @@ form.addEventListener("submit", async (e) => {
       zichtbaar: f.zichtbaar.checked
     };
     for (const k of JA_NEE) gegevens[k] = f[k].value === "" ? null : f[k].value === "true";
+    if (modus.soort === "tip") {
+      // Plek maken met de gecontroleerde gegevens, daarna de tip op verwerkt (RLS: alleen een beheerder mag dit)
+      const { error } = await sb.from("plekken").insert({ ...gegevens, bron: "tip-ouder" });
+      if (error) throw error;
+      const { error: tipFout } = await sb.from("tips").update({ verwerkt: true, notitie: "Goedgekeurd" }).eq("id", modus.id);
+      venster.close();
+      await Promise.all([laadTips(), laadPlekken()]);
+      melding(tipFout
+        ? "De plek staat op de kaart, maar de tip kon niet op verwerkt. Wijs hem af zodat hij uit de lijst gaat."
+        : "Goedgekeurd. De plek staat op de kaart.", 7000);
+      return;
+    }
     const { error } = modus.soort === "bewerk"
       ? await sb.from("plekken").update(gegevens).eq("id", modus.id)
       : await sb.from("plekken").insert({ ...gegevens, bron: "eigen" });
