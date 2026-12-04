@@ -292,45 +292,99 @@ form.elements.regio.addEventListener("change", () => {
   if (r && !positie) miniKaart.setView([r.centrum_lat, r.centrum_lon], 13);
 });
 
-// Adres zoeken via de PDOK Locatieserver (gratis overheidsdienst, alleen het zoekwoord gaat erheen)
+// Adres zoeken via de PDOK Locatieserver (gratis overheidsdienst, alleen het zoekwoord gaat erheen).
+// Werkt met een straat + huisnummer, of met postcode + huisnummer (bijv. "1056 CZ 23").
+const PDOK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free";
+async function pdokZoek(q, filters) {
+  const params = new URLSearchParams({ q, rows: "5", fl: "weergavenaam,centroide_ll" });
+  for (const fq of filters) params.append("fq", fq);
+  const antwoord = await fetch(`${PDOK}?${params}`);
+  if (!antwoord.ok) throw new Error(`HTTP ${antwoord.status}`);
+  const docs = (await antwoord.json())?.response?.docs || [];
+  return docs.map((d) => {
+    const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll || "");
+    return m ? { naam: String(d.weergavenaam || ""), lat: Number(m[2]), lon: Number(m[1]) } : null;
+  }).filter((t) => t && Number.isFinite(t.lat) && Number.isFinite(t.lon) &&
+    t.lat >= 50.7 && t.lat <= 53.6 && t.lon >= 3.3 && t.lon <= 7.3);
+}
+async function geocode(q) {
+  // Postcode + huisnummer (bijv. "1058 AW 23"): gericht zoeken, werkt in heel Nederland
+  const pc = /^\s*(\d{4})\s*([a-z]{2})[\s,]*(\d{1,5})\b/i.exec(q);
+  if (pc) {
+    const treffers = await pdokZoek(`postcode:${pc[1]}${pc[2].toUpperCase()} AND huisnummer:${pc[3]}`, ["type:adres"]);
+    if (treffers.length) return treffers;
+  }
+  // Straat + huisnummer: eerst binnen de gemeente van de gekozen regio, daarna in heel Nederland
+  const gemeente = (regios.find((r) => r.id === form.elements.regio.value)?.naam || "").replace(/["\\]/g, "");
+  const pogingen = [
+    gemeente ? ["type:adres", `gemeentenaam:"${gemeente}"`] : null,
+    ["type:adres"],
+    []
+  ].filter(Boolean);
+  // Alleen treffers waarin de straatnaam echt voorkomt (PDOK zoekt ook "ongeveer", dat geeft verkeerde straten)
+  const straat = normaal(q.replace(/\d+[a-z]?(-\w+)?/gi, " ").replace(/[,]/g, " ")).split(/\s+/).filter((w) => w.length > 2);
+  const klopt = (t) => straat.every((w) => normaal(t.naam).includes(w));
+  for (const filters of pogingen) {
+    const treffers = (await pdokZoek(q, filters)).filter(klopt);
+    if (treffers.length) return treffers;
+  }
+  return [];
+}
+
+// Zet de pin op de beste treffer en toon de andere treffers als alternatief
+function toonTreffers(treffers, { vulAdres = false } = {}) {
+  const lijst = $("adres-resultaten");
+  if (!treffers.length) {
+    lijst.innerHTML = '<li class="hulp">Geen adres gevonden. Controleer het adres, of tik de plek aan op de kaart.</li>';
+    return false;
+  }
+  const kies = (t) => {
+    zetPositie(L.latLng(t.lat, t.lon), true);
+    $("positie-tekst").textContent = `Pin gezet op ${t.naam}. Klopt het niet? Sleep de pin of kies een andere treffer.`;
+    if (vulAdres && modus.soort !== "tip" && !form.elements.adres.value.trim()) form.elements.adres.value = t.naam.slice(0, 200);
+  };
+  kies(treffers[0]);
+  const rest = treffers.slice(1);
+  lijst.innerHTML = rest.length
+    ? `<li class="hulp">Andere treffers:</li>` + rest.map((t, i) => `<li><button type="button" data-adres="${i}">${escape(t.naam)}</button></li>`).join("")
+    : "";
+  lijst.onclick = (e) => {
+    const k = e.target.closest("[data-adres]");
+    if (k) { kies(rest[Number(k.dataset.adres)]); lijst.replaceChildren(); }
+  };
+  return true;
+}
+
 async function zoekAdres() {
   const q = $("adres-zoek").value.trim();
-  const lijst = $("adres-resultaten");
-  if (q.length < 3) { lijst.replaceChildren(); return; }
+  if (q.length < 3) { $("adres-resultaten").replaceChildren(); return; }
   try {
-    const url = `https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=5&fl=weergavenaam,centroide_ll&q=${encodeURIComponent(q)}`;
-    const antwoord = await fetch(url);
-    if (!antwoord.ok) throw new Error(`HTTP ${antwoord.status}`);
-    const docs = (await antwoord.json())?.response?.docs || [];
-    const treffers = docs.map((d) => {
-      const m = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll || "");
-      return m ? { naam: String(d.weergavenaam || ""), lat: Number(m[2]), lon: Number(m[1]) } : null;
-    }).filter((t) => t && Number.isFinite(t.lat) && Number.isFinite(t.lon));
-    lijst.innerHTML = treffers.length
-      ? treffers.map((t, i) => `<li><button type="button" data-adres="${i}">${escape(t.naam)}</button></li>`).join("")
-      : '<li class="hulp">Geen adres gevonden. Tik de plek aan op de kaart.</li>';
-    lijst.onclick = (e) => {
-      const k = e.target.closest("[data-adres]");
-      if (!k) return;
-      const t = treffers[Number(k.dataset.adres)];
-      zetPositie(L.latLng(t.lat, t.lon), true);
-      if (modus.soort !== "tip" && !form.elements.adres.value) form.elements.adres.value = t.naam.slice(0, 200);
-      lijst.replaceChildren();
-    };
+    toonTreffers(await geocode(q), { vulAdres: true });
   } catch (fout) {
     console.error(fout);
-    lijst.innerHTML = '<li class="hulp">Adres zoeken lukt nu niet. Tik de plek aan op de kaart.</li>';
+    $("adres-resultaten").innerHTML = '<li class="hulp">Adres zoeken lukt nu niet. Tik de plek aan op de kaart.</li>';
   }
 }
 $("adres-zoek-knop").addEventListener("click", zoekAdres);
 $("adres-zoek").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); zoekAdres(); } });
+
+// Adresveld ingevuld of gewijzigd? Dan zet de pagina de pin zelf.
+form.elements.adres.addEventListener("change", async () => {
+  const q = form.elements.adres.value.trim();
+  if (q.length < 4) return;
+  $("adres-zoek").value = q;
+  try { toonTreffers(await geocode(q)); } catch (fout) { console.error(fout); }
+});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = form.elements;
   const fout = $("plek-fout");
   fout.textContent = "";
-  if (!positie) { fout.textContent = "Kies eerst de plek op de kaart."; return; }
+  if (!positie && modus.soort !== "tip" && f.adres.value.trim().length >= 4) {
+    try { toonTreffers(await geocode(f.adres.value.trim())); } catch (err) { console.error(err); }
+  }
+  if (!positie) { fout.textContent = "Vul een adres (of postcode + huisnummer) in, of tik de plek aan op de kaart."; return; }
   const opslaan = $("plek-opslaan");
   opslaan.disabled = true;
   try {

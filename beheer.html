@@ -178,7 +178,8 @@
               <select name="binnen_buiten"><option value="">Onbekend</option><option value="binnen">Binnen</option><option value="buiten">Buiten</option><option value="beide">Binnen en buiten</option></select>
             </label>
           </div>
-          <label class="veld"><span>Adres</span><input name="adres" maxlength="200"></label>
+          <label class="veld"><span>Adres of postcode + huisnummer</span><input name="adres" maxlength="200" autocomplete="off" placeholder="Bijvoorbeeld Westerpark 4 of 1013 RR 4"></label>
+          <p class="hulp">De pin wordt automatisch op dit adres gezet. Je kunt hem daarna nog slepen.</p>
           <label class="veld"><span>Google Maps-link (optioneel, https)</span><input name="maps_link" type="url" maxlength="500"></label>
           <fieldset><legend>Leeftijd</legend><div class="rij" id="velden-leeftijd"></div></fieldset>
           <fieldset><legend>Voor jou en je kind</legend><div class="rij" id="velden-extra"></div></fieldset>
